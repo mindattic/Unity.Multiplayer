@@ -39,7 +39,7 @@ Not set, because they're not needed today:
 
 - `UNITY_SERIAL`: only for a Unity Pro license.
 - `MINDATTIC_REPOS_TOKEN`: a token with read access to the sibling repos. `game-smoke.yml` and Cursory's nightly
-  need it only if Unity.Multiplayer, Unity.Shared, MindAttic.Components or MindAttic.Capture is private; all are
+  need it only if Unity.Multiplayer, Unity.Shared, MindAttic.Components or MindAttic.Media.Capture is private; all are
   public.
 
 ## Doing it by hand

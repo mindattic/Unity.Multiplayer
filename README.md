@@ -193,6 +193,9 @@ It will not start without a registration secret (`Rendezvous__AllowOpenRegistrat
 development only). See [Join codes](https://mindattic.github.io/Unity.Multiplayer/articles/join-codes.html) for
 the full protocol, TLS and secrets.
 
+On Windows without Docker, `run.bat` (or `.\run.ps1`) opens the shared run menu for it: 1 Redeploy builds it into
+`R:\MindAttic\Apps\Unity.Multiplayer\{Debug,Release}`, 2 Run Debug and 3 Run Release start it; 13 is Deploy & Run.
+
 ## Test on a bad connection
 
 `NetConfig.Conditions` (or the Net Bootstrap's Inspector fields, or `-netsim`) makes this peer's link slow and

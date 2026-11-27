@@ -114,3 +114,15 @@ _Nothing recorded yet._
 | UM-T91 | 2026-11-10 | chore | closed | Crash recovery: commit the command-catalog sync (.agent/commands/*.md) and regenerated docs/USER_STORIES.md left uncommitted by the session crash | — |
 | UM-T92 | 2026-11-10 | chore | closed | Crash recovery / fleet sync: commit the regenerated docs/USER_STORIES.md left uncommitted after other tickets closed elsewhere | — |
 | UM-T93 | 2026-11-17 | docs | closed | Update USER_STORIES.md | — |
+| UM-T94 | 2026-11-24 | fix | open | Hunt the whole repo for real bugs with no time limit and fix every confirmed one | — |
+| UM-T95 | 2026-11-24 | chore | closed | Unity.Multiplayer CI docs name MindAttic.Media.Capture | children done |
+| UM-T96 | 2026-11-24 | docs | closed | Unity.Multiplayer docs/articles/ci-secrets.md (~42) lists MindAttic.Media.Capture among the private repos the CI token reads | 7afd5f4 |
+| UM-T97 | 2026-11-27 | feature | open | The package is bug-hunted and every consuming game compiles against main | — |
+| UM-T98 | 2026-11-27 | feature | open | The Unreleased work ships as whole-number release 3 with current docs | — |
+| UM-T99 | 2026-11-27 | feature | open | Find and fix the real bugs left in the package, server and mp-host | — |
+| UM-T100 | 2026-11-27 | feature | open | Every game that references com.mindattic.unity.multiplayer compiles against main | — |
+| UM-T101 | 2026-11-27 | feature | open | Release 3 is cut: version, changelog and tag | — |
+| UM-T102 | 2026-11-27 | feature | open | The DocFX site on GitHub Pages shows release 3 | — |
+| UM-T103 | 2026-11-27 | chore | open | Batch-compile Unity.Cursory and the 7 Unity.Rea.* games (Chain, Hare, Incognito, Overworld, ProjectVania, QuickDuel, Ricochet) against Unity.Multiplayer main in Unity 6000.4 batch mode; fix any package-side break here and file a ticket in the game repo for any game-side break. Note the results on this ticket. | — |
+| UM-T104 | 2026-11-27 | chore | open | Move CHANGELOG [Unreleased] to [3] with the date, set unity/com.mindattic.unity.multiplayer/package.json to 3.0.0, update the README status badge and Status line, tag v3 and push the tag. | — |
+| UM-T105 | 2026-11-27 | docs | open | Rebuild the DocFX site for release 3 (docs/docfx.json), make sure join-codes.md and multiplayer-ready.md are in the toc, publish to GitHub Pages and confirm mindattic.github.io/Unity.Multiplayer serves both articles. | — |

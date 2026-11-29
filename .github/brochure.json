@@ -1,0 +1,67 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mindattic/MindAttic.Agency/main/shared/brochure/brochure.schema.json",
+  "kind": "framework",
+  "tagline": "Network a Unity game object in three attributes.",
+  "summary": "Unity.Multiplayer is a kit for multiplayer Unity 6 games: attribute RPCs and synced fields, a listen or dedicated server from the same code, join by IP or short code, menus, votes, bots, a test kit and one CLI to deploy the server.",
+  "pitchTitle": "From an empty project to a networked game",
+  "pitch": [
+    "Most multiplayer projects spend their first weeks on plumbing: hand-written `NetworkVariable`s, RPC wiring, a lobby, a join flow, a server build. Unity.Multiplayer turns that into a starting point. Run **MindAttic > Multiplayer > New Game...** and an empty Unity project becomes a working networked game with menus, a roster, a restart vote, keyed objects, a bot, tests and a deploy config.",
+    "The networked surface of a game object is usually three declarations: a `[ToServer]` method, a `[ToClients]` method and a `[Synced]` field on a `partial class` deriving from `NetEntity`. A source generator writes the rest at compile time, and its analyzer turns an ownership mistake, a missing handler or a bad RPC shape into a compile error instead of a runtime surprise.",
+    "Topology is one setting, never a fork. The same game code runs as a listen server for tonight's session or a dedicated server for a persistent world, and players join by IP:port or a short, typo-tolerant code through Unity Relay or a self-hosted rendezvous service.",
+    "When it is time to ship a server, `mp-host` builds one server package and deploys it to a generic VPS, RunPod or a per-match allocator such as Edgegap or AWS GameLift, with no hand-written Dockerfile per host."
+  ],
+  "audience": [
+    { "title": "Unity developers starting a co-op or PvP game", "text": "Begin from a working networked game built from the kit's own pieces, not a demo you throw away." },
+    { "title": "Teams porting a single-player game", "text": "Add networking object by object with attributes, and follow the porting guide and the Multiplayer-ready rules." },
+    { "title": "Developers who host their own servers", "text": "Build, run locally in Docker, smoke-test with bots and deploy to a range of hosts from one CLI." },
+    { "title": "Engineers who want networking under test", "text": "Use the test kit, simulated bad connections and a nightly Docker smoke test with headless bot clients." }
+  ],
+  "features": [
+    { "title": "New Game wizard", "text": "Checks `Packages/manifest.json`, adds the lines the kit needs, then creates a scene, a player, keyed crates, a vote, a bot driver, EditMode and PlayMode tests, and `mp-host.json`." },
+    { "title": "Attribute RPCs and synced state", "text": "`[ToServer]`, `[ToClients]`, `[ToOwner]`, `[ToClient]` and `[Synced]`, with per-RPC rate limits, ownership checks and change handlers, generated at compile time." },
+    { "title": "Any topology, same code", "text": "Listen server, dedicated server or client from one `NetConfig`; a headless launch with `-batchmode -nographics -port 7777` serves on its own." },
+    { "title": "Join codes and reconnect", "text": "Unity Relay for a home host with no port forwarding, or a self-hosted rendezvous service, behind one interface. A player who drops gets the same seat back within a minute." },
+    { "title": "Drop-in front end", "text": "One `NetFrontEnd` component adds a main menu, a lobby with join code and roster, plain-language connection dialogs, auto-reconnect and an in-game Esc menu." },
+    { "title": "Votes", "text": "Restart, change level, kick or any vote you define: one `NetVotes` component, two-thirds quorum, timeouts, early rejection and a ready-made overlay." },
+    { "title": "Objects found by key", "text": "Give a prefab a `NetKey` and every peer, late joiners included, finds it with `NetSession.Objects.TryGet(key, out T)` regardless of spawn order." },
+    { "title": "Hosting pipeline", "text": "Build a Linux dedicated server and server package from the editor, then `mp-host game local`, `mp-host game smoke` or `mp-host game deploy --profile <name>`." },
+    { "title": "Bad-connection testing", "text": "Simulate latency, jitter and packet loss per peer with presets like `Mobile4G` and `Lossy`, in the editor or a development build." }
+  ],
+  "stepsTitle": "Your first networked game",
+  "steps": [
+    { "title": "Clone the kit", "text": "Clone Unity.Multiplayer, MindAttic.Components and Unity.Shared side by side with your game's folder." },
+    { "title": "Run New Game", "text": "Open **MindAttic > Multiplayer > New Game...**, add the missing manifest lines, name your game and click **Create game**." },
+    { "title": "Press Play and Host", "text": "Open the generated `Game.unity`, press Play and click **Host**; a second copy joins by IP or by code." },
+    { "title": "Ship a server", "text": "`mp-host game local` runs the dedicated server in Docker; `mp-host game deploy` sends it to a host." }
+  ],
+  "quickstart": {
+    "title": "Get the kit",
+    "text": "Unity 6000.4.3f1, with the three repos cloned beside your game. Then add `com.mindattic.unity.multiplayer` to `Packages/manifest.json` as a local `file:` package.",
+    "lang": "powershell",
+    "code": "git clone https://github.com/mindattic/Unity.Multiplayer\ngit clone https://github.com/mindattic/MindAttic.Components\ngit clone https://github.com/mindattic/Unity.Shared"
+  },
+  "stack": ["C#", "Unity 6", "Netcode for GameObjects 2", "Roslyn source generators", ".NET 10", "Docker"],
+  "ecosystem": {
+    "text": [
+      "Unity.Multiplayer is one of three packages that make up the kit. MindAttic.Components supplies the menus and HUD widgets, and Unity.Shared supplies each player's name and colour from their MindAttic profile.",
+      "Unity.Cursory is the first full game built on all three, and the Unity.Rea ports build on it too. `mp-host` keeps hosting credentials in MindAttic.Vault."
+    ],
+    "related": [
+      { "name": "MindAttic.Components", "text": "The drop-in menus and HUD widgets" },
+      { "name": "Unity.Shared", "text": "Player profiles, names and colours" },
+      { "name": "Unity.Cursory", "text": "A co-op physics puzzle built on the kit" },
+      { "name": "MindAttic.Vault", "text": "Where mp-host keeps hosting credentials" }
+    ]
+  },
+  "status": {
+    "stage": "Released",
+    "headline": "Version 2 shipped; release 3 with Unity Relay is next",
+    "text": "v2.0.0, the one-stop kit with the New Game wizard, front end, roster, votes, keyed objects, bots and test kit, is released. The next release already holds Unity Relay join codes for a home host, the Multiplayer-ready standard and seat and bot fixes; it ships once every consuming game compiles against it.",
+    "milestone": "Unity.Multiplayer 3: the Relay release its games build on."
+  },
+  "callToAction": "Start your multiplayer game today",
+  "links": [
+    { "label": "Releases", "url": "https://github.com/mindattic/Unity.Multiplayer/releases" }
+  ],
+  "license": "MIT"
+}

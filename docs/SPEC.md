@@ -10,6 +10,8 @@ status: living
 > in the tree. `docs/RELEASE.md` says which part of this the current milestone delivers.
 
 ## 1. Product definition
+**Place in the ecosystem:** An engine kit (`docs/ECOSYSTEM.md` §2.1): the netcode every MindAttic Unity game uses.
+
 Unity.Multiplayer (`com.mindattic.unity.multiplayer`) is the kit every MindAttic Unity game uses for multiplayer. A
 game marks methods `[ToServer]` / `[ToClients]` / `[ToOwner]` / `[ToClient]` and fields `[Synced]`, and runs as a
 host, a dedicated server or a client from the same code, joined by IP or a join code. With MindAttic Components and
@@ -254,7 +256,7 @@ The CI docs name MindAttic.Media.Capture among the private repos (UM-T96, 7afd5f
 ### E5. Stable kit — UM-T97 — MS-37
 The package is bug-hunted and every consuming game compiles against main.
 
-#### F5.1 Bug hunt — UM-T99 — MS-37
+#### F5.1 Kit without known bugs — UM-T99 — MS-37
 - **S5.1.1 Exhaustive bug hunt** — UM-T94 — MS-37
   As a game developer, I want the kit's real bugs found and fixed, so that release 3 is solid.
   Acceptance:
@@ -267,7 +269,7 @@ The package is bug-hunted and every consuming game compiles against main.
   Acceptance:
   - Given each consuming game, when it is compiled in batch mode, then it builds with no errors.
 
-### E6. Release 3 — UM-T98 — MS-37
+### E6. Polish and release 3 — UM-T98 — MS-37
 The Unreleased work ships as whole-number release 3 with current docs. This epic is the release's polish and
 release step.
 
@@ -277,7 +279,7 @@ release step.
   Acceptance:
   - Given the package, when released, then `package.json` is 3.0.0 and CHANGELOG.md has `[3]`.
 
-#### F6.2 Docs for release 3 — UM-T102 — MS-37
+#### F6.2 Documentation describes release 3 — UM-T102 — MS-37
 - **S6.2.1 Docs current for release 3** — UM-T105 — MS-37 (requires UM-T104)
   As a game developer, I want `docs/overview.md` and the articles to describe release 3, so that the wiki matches
   the package.
@@ -295,6 +297,7 @@ release step.
 - **Versioning:** whole-number versions (HOUSE-LAW-1).
 
 ## 6. Interfaces and dependencies
+- **Platform owners it relies on** (`docs/ECOSYSTEM.md`): credentials (`mp-host`): MindAttic.Vault; UI: MindAttic.Components; profiles: Unity.Shared.
 - **Uses:** Netcode for GameObjects 2.x, Unity Transport 2.x, Unity Services Multiplayer (Relay), MindAttic
   Components (front end), Unity.Shared (profiles), MindAttic.Vault (`mp-host` credentials).
 - **Used by:** Unity.Cursory, Unity.Rea.Chain, Unity.Rea.Hare, Unity.Rea.Incognito, Unity.Rea.Overworld,
@@ -310,3 +313,4 @@ release step.
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from the BIBLE, RELEASE, RFC 0001, CHANGELOG, articles, code and the ticket history; release 3 is the finished product; docs move from the DocFX Page to the wiki (UM-T102/T105 reworded) | MAT-T395 |
+| 2026-11-30 | MAT-T462 source-to-sea pass: 3 renamed, 0 buckets, 3 requires added; place in the ecosystem and platform owners named | MAT-T467 |

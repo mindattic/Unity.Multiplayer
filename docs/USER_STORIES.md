@@ -119,10 +119,10 @@ _Nothing recorded yet._
 | UM-T96 | 2026-11-24 | docs | closed | Unity.Multiplayer docs/articles/ci-secrets.md (~42) lists MindAttic.Media.Capture among the private repos the CI token reads | 7afd5f4 |
 | UM-T97 | 2026-11-27 | feature | open | The package is bug-hunted and every consuming game compiles against main | — |
 | UM-T98 | 2026-11-27 | feature | open | The Unreleased work ships as whole-number release 3 with current docs | — |
-| UM-T99 | 2026-11-27 | feature | open | Find and fix the real bugs left in the package, server and mp-host | — |
+| UM-T99 | 2026-11-27 | feature | open | The package, relay server and host tool have no known bugs | — |
 | UM-T100 | 2026-11-27 | feature | open | Every game that references com.mindattic.unity.multiplayer compiles against main | — |
 | UM-T101 | 2026-11-27 | feature | open | Release 3 is cut: version, changelog and tag | — |
-| UM-T102 | 2026-11-27 | feature | open | The docs under docs/ (published to the MindAttic wiki) describe release 3 | — |
+| UM-T102 | 2026-11-27 | feature | open | The documentation describes release 3 | — |
 | UM-T103 | 2026-11-27 | chore | open | Batch-compile Unity.Cursory and the 7 Unity.Rea.* games (Chain, Hare, Incognito, Overworld, ProjectVania, QuickDuel, Ricochet) against Unity.Multiplayer main in Unity 6000.4 batch mode; fix any package-side break here and file a ticket in the game repo for any game-side break. Note the results on this ticket. | — |
 | UM-T104 | 2026-11-27 | chore | open | Move CHANGELOG [Unreleased] to [3] with the date, set unity/com.mindattic.unity.multiplayer/package.json to 3.0.0, update the README status badge and Status line, tag v3 and push the tag. | — |
 | UM-T105 | 2026-11-27 | docs | open | Update docs/overview.md (status, Roadmap) and docs/articles for release 3, keeping join-codes.md and multiplayer-ready.md in docs/articles/toc.yml; the wiki publishes docs/, the GitHub Page stays the brochure | — |

@@ -122,7 +122,20 @@ _Nothing recorded yet._
 | UM-T99 | 2026-11-27 | feature | open | Find and fix the real bugs left in the package, server and mp-host | — |
 | UM-T100 | 2026-11-27 | feature | open | Every game that references com.mindattic.unity.multiplayer compiles against main | — |
 | UM-T101 | 2026-11-27 | feature | open | Release 3 is cut: version, changelog and tag | — |
-| UM-T102 | 2026-11-27 | feature | open | The DocFX site on GitHub Pages shows release 3 | — |
+| UM-T102 | 2026-11-27 | feature | open | The docs under docs/ (published to the MindAttic wiki) describe release 3 | — |
 | UM-T103 | 2026-11-27 | chore | open | Batch-compile Unity.Cursory and the 7 Unity.Rea.* games (Chain, Hare, Incognito, Overworld, ProjectVania, QuickDuel, Ricochet) against Unity.Multiplayer main in Unity 6000.4 batch mode; fix any package-side break here and file a ticket in the game repo for any game-side break. Note the results on this ticket. | — |
 | UM-T104 | 2026-11-27 | chore | open | Move CHANGELOG [Unreleased] to [3] with the date, set unity/com.mindattic.unity.multiplayer/package.json to 3.0.0, update the README status badge and Status line, tag v3 and push the tag. | — |
-| UM-T105 | 2026-11-27 | docs | open | Rebuild the DocFX site for release 3 (docs/docfx.json), make sure join-codes.md and multiplayer-ready.md are in the toc, publish to GitHub Pages and confirm mindattic.github.io/Unity.Multiplayer serves both articles. | — |
+| UM-T105 | 2026-11-27 | docs | open | Update docs/overview.md (status, Roadmap) and docs/articles for release 3, keeping join-codes.md and multiplayer-ready.md in docs/articles/toc.yml; the wiki publishes docs/, the GitHub Page stays the brochure | — |
+| UM-T106 | 2026-11-29 | feature | closed | Replace the README-rendered GitHub Page with a marketing brochure (.github/brochure.json, shared Agency generator, MAT-T356) | 8b052eb |
+| UM-T107 | 2026-11-29 | chore | closed | README.md becomes the standard short pointer to the repo's MindAttic docs wiki page; its full content moves to docs/overview.md, the wiki front page (MAT-T355) | — |
+| UM-T108 | 2026-11-30 | feature | closed | Server-authoritative sessions, RPCs, synced state and join codes over NGO | built: docs/BIBLE.md Â§6, v2.0.0 |
+| UM-T109 | 2026-11-30 | feature | closed | NetConfig, the NGO adapter, connection approval and reconnectable seats | built: docs/BIBLE.md Â§6, v2.0.0 |
+| UM-T110 | 2026-11-30 | feature | closed | NetEntity, attribute RPCs, the source generator and keyed objects | built: docs/BIBLE.md Â§6, v2.0.0 |
+| UM-T111 | 2026-11-30 | feature | closed | Checksummed codes, the rendezvous service and Unity Relay for a home host | built: docs/BIBLE.md Â§6, v2.0.0 |
+| UM-T112 | 2026-11-30 | feature | closed | Everything a new game needs: front end, roster, votes, bots, tests and the New Game wizard | built: docs/BIBLE.md Â§6, v2.0.0 |
+| UM-T113 | 2026-11-30 | feature | closed | Drop-in menus and lobby, the player roster and the votes kit | built: docs/BIBLE.md Â§6, v2.0.0 |
+| UM-T114 | 2026-11-30 | feature | closed | The test kit, network condition simulation and headless bots | built: docs/BIBLE.md Â§6, v2.0.0 |
+| UM-T115 | 2026-11-30 | feature | closed | Editor tooling, the Minimal sample, the New Game wizard and the multiplayer-ready standard | built: docs/BIBLE.md Â§6, v2.0.0 |
+| UM-T116 | 2026-11-30 | feature | closed | mp-host deploys any game to any provider; CI, docs and releases | built: docs/BIBLE.md Â§6, CHANGELOG.md |
+| UM-T117 | 2026-11-30 | feature | closed | Server package, mp-host and every provider profile | built: docs/BIBLE.md Â§6, CHANGELOG.md |
+| UM-T118 | 2026-11-30 | feature | closed | CI and the nightly smoke, the hosting guide, the docs and v1.0.0 | built: docs/BIBLE.md Â§6, CHANGELOG.md |

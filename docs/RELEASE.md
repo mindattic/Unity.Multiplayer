@@ -33,14 +33,14 @@ objects, bots, a test kit, the `mp-host` deploy CLI and the New Game wizard.
 | Priority | Epic (ticket) | What it delivers | Features |
 |---|---|---|---|
 | 900 | UM-T97 Stable kit | Bug-hunted; every consumer compiles | UM-T99 Bug hunt (990): UM-T94 · UM-T100 Consumers compile (980): UM-T103 |
-| 800 | UM-T98 Release 3 | Version 3 cut with current docs | UM-T101 Version and changelog (890): UM-T104 · UM-T102 Docs site (880): UM-T105 |
+| 800 | UM-T98 Release 3 | Version 3 cut with current docs | UM-T101 Version and changelog (890): UM-T104 · UM-T102 Docs for release 3 (880): UM-T105 (docs/ on the wiki; the GitHub Page is the brochure) |
 
 Order: UM-T104 (cut release 3) requires UM-T94 and UM-T103; UM-T105 (publish docs) requires UM-T104.
 
 ## 5. Out of scope (not before this milestone)
-- New transports or networking backends beyond NGO.
-- Matchmaking or hosting providers beyond the current Edgegap and GameLift allocators and the generic VPS path.
-- Kit features no consuming game has asked for.
+Release 3 finishes the kit: nothing is deferred to a later milestone. What the kit will never do (other
+transports or backends than NGO, matchmaking or hosting providers beyond the ones it has, kit features no game asked
+for) is listed once, with its reason, in [SPEC.md §2.2](SPEC.md#22-never-in-the-product).
 
 ## 6. Current verified state
 v2.0.0 (the New Game wizard and template, the kit docs) plus the `[Unreleased]` work listed in CHANGELOG.md:
@@ -52,3 +52,6 @@ UM-T76), SSH and cloud-init fixes (UM-T87 to UM-T89), and the shared run menu (3
 - 2026-11-27 — charter drafted from README/BIBLE/CHANGELOG/tickets (CUR-T36). Legion vote: **Approve**, plurality
   quorum, 9 of 9; no dissent.
 - Triage: 1 open → done 0, duplicate 0, wont-do 0, kept 1 (UM-T94); new tasks 3 (UM-T103 to UM-T105).
+- 2026-11-30 — MAT-T360 consolidation (MAT-T395): 4 open tasks → done 0, superseded 0, wont-do 0, kept 4 (UM-T102
+  and UM-T105 reworded: the GitHub Page is the brochure and the docs go to the wiki); spec: built 35, active 4, next
+  milestones 0 stories. MS-37 is the finished product.

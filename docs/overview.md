@@ -242,6 +242,12 @@ objects, bots, the test kit, `mp-host game` and the New Game wizard: everything 
 See [CHANGELOG.md](../CHANGELOG.md) for everything that shipped and the
 [GitHub releases page](https://github.com/mindattic/Unity.Multiplayer/releases) for the releases themselves.
 
+## Scope
+
+The complete kit, every epic, feature and story with what is built, is in [SPEC.md](SPEC.md). The current finish
+line, MS-37 "Unity.Multiplayer 3: the Relay release its games build on", is in [RELEASE.md](RELEASE.md); release 3
+finishes the kit.
+
 ## Documentation
 
 - [Docs site](https://mindattic.github.io/Unity.Multiplayer/) — guides (getting started, the kit, the Unity.Cursory

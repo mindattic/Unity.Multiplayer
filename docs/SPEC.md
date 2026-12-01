@@ -313,4 +313,4 @@ release step.
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from the BIBLE, RELEASE, RFC 0001, CHANGELOG, articles, code and the ticket history; release 3 is the finished product; docs move from the DocFX Page to the wiki (UM-T102/T105 reworded) | MAT-T395 |
-| 2026-11-30 | MAT-T462 source-to-sea pass: 3 renamed, 0 buckets, 3 requires added; place in the ecosystem and platform owners named | MAT-T467 |
+| 2026-11-30 | MAT-T462 single-source pass: 3 renamed, 0 buckets, 3 requires added; place in the ecosystem and platform owners named | MAT-T467 |

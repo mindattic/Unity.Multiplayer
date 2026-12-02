@@ -91,9 +91,12 @@ public sealed class HttpVultrApiClient : ICloudVpsApiClient
 
         foreach (var rule in rules)
         {
-            var ruleBody = new { ip_type = "v4", protocol = rule.Protocol.ToLowerInvariant(), subnet = "0.0.0.0", subnet_size = 0, port = rule.Port.ToString() };
-            HttpResponseMessage ruleResponse = await _http.PostAsJsonAsync($"firewalls/{groupId}/rules", ruleBody, ct);
-            await EnsureSuccessAsync(ruleResponse, ct);
+            foreach (var (ipType, subnet) in new[] { ("v4", "0.0.0.0"), ("v6", "::") })
+            {
+                var ruleBody = new { ip_type = ipType, protocol = rule.Protocol.ToLowerInvariant(), subnet, subnet_size = 0, port = rule.Port.ToString() };
+                HttpResponseMessage ruleResponse = await _http.PostAsJsonAsync($"firewalls/{groupId}/rules", ruleBody, ct);
+                await EnsureSuccessAsync(ruleResponse, ct);
+            }
         }
 
         var patch = new HttpRequestMessage(HttpMethod.Patch, $"instances/{serverId}")

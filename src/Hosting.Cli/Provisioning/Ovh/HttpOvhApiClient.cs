@@ -86,7 +86,7 @@ public sealed class HttpOvhApiClient : ICloudVpsApiClient
     /// <remarks>
     /// OVH Public Cloud firewalling is OpenStack-shaped security groups, scoped to a region rather
     /// than an instance directly: look the instance's region up, create a security group with one
-    /// ingress rule per <paramref name="rules"/> entry (source <c>0.0.0.0/0</c>, matching the other
+    /// ingress rule per <paramref name="rules"/> entry (sources <c>0.0.0.0/0</c> and <c>::/0</c>, matching the other
     /// UM-T26 providers), then attach the group to the instance.
     /// </remarks>
     public async Task EnsureFirewallAsync(string serverId, IReadOnlyList<CloudVpsFirewallRule> rules, CancellationToken ct)
@@ -99,8 +99,11 @@ public sealed class HttpOvhApiClient : ICloudVpsApiClient
 
         foreach (var rule in rules)
         {
-            var ruleBody = new { direction = "ingress", protocol = rule.Protocol.ToLowerInvariant(), port = rule.Port.ToString(), ipRange = "0.0.0.0/0" };
-            await SendAsync(HttpMethod.Post, $"{ProjectPath}/region/{region}/securityGroup/{groupId}/rule", ruleBody, ct);
+            foreach (var (ethertype, ipRange) in new[] { ("IPv4", "0.0.0.0/0"), ("IPv6", "::/0") })
+            {
+                var ruleBody = new { direction = "ingress", ethertype, protocol = rule.Protocol.ToLowerInvariant(), port = rule.Port.ToString(), ipRange };
+                await SendAsync(HttpMethod.Post, $"{ProjectPath}/region/{region}/securityGroup/{groupId}/rule", ruleBody, ct);
+            }
         }
 
         await SendAsync(HttpMethod.Post, $"{ProjectPath}/instance/{serverId}/securityGroup/{groupId}", null, ct);

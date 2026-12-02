@@ -34,12 +34,31 @@ namespace Unity.Multiplayer.Core
 
             string temp = full + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
             File.WriteAllText(temp, code.Trim() + Environment.NewLine);
-            if (File.Exists(full))
+            try
             {
-                File.Delete(full);
+                if (File.Exists(full))
+                {
+                    File.Replace(temp, full, null);
+                }
+                else
+                {
+                    try
+                    {
+                        File.Move(temp, full);
+                    }
+                    catch (IOException) when (File.Exists(full))
+                    {
+                        File.Replace(temp, full, null);
+                    }
+                }
             }
-
-            File.Move(temp, full);
+            finally
+            {
+                if (File.Exists(temp))
+                {
+                    File.Delete(temp);
+                }
+            }
         }
 
         /// <summary>

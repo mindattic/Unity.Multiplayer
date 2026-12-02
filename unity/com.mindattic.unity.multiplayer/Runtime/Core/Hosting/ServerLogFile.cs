@@ -56,12 +56,25 @@ namespace Unity.Multiplayer.Core
 
             string baseName = FilePrefix + nowUtc.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
             string path = System.IO.Path.Combine(directory, baseName + FileExtension);
-            for (int n = 2; File.Exists(path); n++)
+            FileStream stream = null;
+            for (int n = 2; stream == null; n++)
             {
+                if (!File.Exists(path))
+                {
+                    try
+                    {
+                        stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                        break;
+                    }
+                    catch (IOException) when (File.Exists(path))
+                    {
+                        // Another run took this name between the check and the create; try the next one.
+                    }
+                }
+
                 path = System.IO.Path.Combine(directory, baseName + "-" + n.ToString(CultureInfo.InvariantCulture) + FileExtension);
             }
 
-            var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
             var writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             return new ServerLogFile(path, writer);
         }

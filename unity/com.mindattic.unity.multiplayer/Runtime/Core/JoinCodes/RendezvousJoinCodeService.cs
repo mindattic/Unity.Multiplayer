@@ -214,9 +214,10 @@ namespace Unity.Multiplayer.Core
                 try
                 {
                     await Task.Delay(interval, stop).ConfigureAwait(false);
-                    bool renewed = await client.HeartbeatAsync(entry.Registration.Code, entry.Registration.Token, stop).ConfigureAwait(false);
-                    if (renewed)
+                    int? ttl = await client.RenewAsync(entry.Registration.Code, entry.Registration.Token, stop, entry.Registration.TtlSeconds).ConfigureAwait(false);
+                    if (ttl != null)
                     {
+                        interval = HeartbeatInterval(ttl.Value);
                         Raise(HeartbeatSent, entry.Registration.Code);
                         continue;
                     }

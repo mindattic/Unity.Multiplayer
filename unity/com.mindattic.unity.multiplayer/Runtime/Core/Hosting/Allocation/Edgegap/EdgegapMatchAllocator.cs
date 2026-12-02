@@ -146,7 +146,7 @@ namespace Unity.Multiplayer.Core
                 }
             }
 
-            if (mapping == null || string.IsNullOrWhiteSpace(deployment.PublicIp))
+            if (mapping == null || string.IsNullOrWhiteSpace(deployment.PublicIp) || mapping.ExternalPort < 1 || mapping.ExternalPort > ushort.MaxValue)
             {
                 await TryStop(deployment.RequestId, cancellationToken).ConfigureAwait(false);
                 throw new MatchAllocationException(

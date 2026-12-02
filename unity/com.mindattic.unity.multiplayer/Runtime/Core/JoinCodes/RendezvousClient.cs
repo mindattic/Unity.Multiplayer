@@ -78,7 +78,7 @@ namespace Unity.Multiplayer.Core
             }
 
             Dictionary<string, object> json = ParseBody(response, "register");
-            JoinCode code = ParseCode(json, "register");
+            JoinCode code = ParseCode(json, "register", response.StatusCode);
             string token = RendezvousJson.GetString(json, F.Token);
             if (string.IsNullOrEmpty(token))
             {
@@ -86,12 +86,22 @@ namespace Unity.Multiplayer.Core
             }
 
             long? ttl = RendezvousJson.GetInteger(json, F.TtlSeconds);
-            return new RendezvousRegistration(code, token, (int)Math.Max(1, ttl ?? 60));
+            return new RendezvousRegistration(code, token, (int)Math.Min(int.MaxValue, Math.Max(1, ttl ?? 60)));
         }
 
         /// <summary>Renews a registration for another TTL. False when the service no longer knows it (404): register again.</summary>
         /// <exception cref="RendezvousException">Any other refusal, or the service could not be reached.</exception>
         public async Task<bool> HeartbeatAsync(JoinCode code, string token, CancellationToken cancellationToken = default)
+        {
+            return await RenewAsync(code, token, cancellationToken).ConfigureAwait(false) != null;
+        }
+
+        /// <summary>
+        /// Renews a registration and returns the TTL the service granted, in seconds (<paramref name="fallbackTtlSeconds"/>
+        /// when its reply names none); null when the service no longer knows it (404): register again.
+        /// </summary>
+        /// <exception cref="RendezvousException">Any other refusal, or the service could not be reached.</exception>
+        public async Task<int?> RenewAsync(JoinCode code, string token, CancellationToken cancellationToken = default, int fallbackTtlSeconds = 60)
         {
             RequireCode(code);
             var body = new List<KeyValuePair<string, object>>
@@ -103,7 +113,7 @@ namespace Unity.Multiplayer.Core
             RendezvousHttpResponse response = await Send("POST", RendezvousProtocol.HeartbeatPath, RendezvousJson.Write(body), null, cancellationToken).ConfigureAwait(false);
             if (response.StatusCode == 404)
             {
-                return false;
+                return null;
             }
 
             if (!response.IsSuccess)
@@ -111,7 +121,9 @@ namespace Unity.Multiplayer.Core
                 throw Failure("heartbeat", response);
             }
 
-            return true;
+            Dictionary<string, object> json;
+            long? ttl = RendezvousJson.TryParseObject(response.Body, out json) ? RendezvousJson.GetInteger(json, F.TtlSeconds) : null;
+            return (int)Math.Min(int.MaxValue, Math.Max(1, ttl ?? fallbackTtlSeconds));
         }
 
         /// <summary>The server <paramref name="code"/> leads to, or null when the service does not know the code (404, or 400 for a malformed one).</summary>
@@ -208,12 +220,12 @@ namespace Unity.Multiplayer.Core
             return json;
         }
 
-        private static JoinCode ParseCode(Dictionary<string, object> json, string operation)
+        private static JoinCode ParseCode(Dictionary<string, object> json, string operation, int statusCode)
         {
             JoinCode code;
             if (!JoinCode.TryParse(RendezvousJson.GetString(json, F.Code), out code))
             {
-                throw new RendezvousException(200, "The rendezvous service's " + operation + " reply has no valid code.");
+                throw new RendezvousException(statusCode, "The rendezvous service's " + operation + " reply has no valid code.");
             }
 
             return code;

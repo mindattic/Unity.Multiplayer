@@ -122,6 +122,11 @@ namespace Unity.Multiplayer.Core
         private static Dictionary<string, object> ToObjectDictionary(IReadOnlyDictionary<string, string> source)
         {
             var result = new Dictionary<string, object>();
+            if (source == null)
+            {
+                return result;
+            }
+
             foreach (KeyValuePair<string, string> pair in source)
             {
                 result[pair.Key] = pair.Value;

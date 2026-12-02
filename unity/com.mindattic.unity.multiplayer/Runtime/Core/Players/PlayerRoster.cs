@@ -68,7 +68,7 @@ namespace Unity.Multiplayer.Core
                     return true;
                 }
 
-                held = held ?? candidate;
+                held = candidate;
             }
 
             player = held;

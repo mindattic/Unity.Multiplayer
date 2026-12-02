@@ -100,7 +100,7 @@ namespace Unity.Multiplayer.Core
 
             session = await WaitUntilActive(session, cancellationToken).ConfigureAwait(false);
 
-            if (string.IsNullOrWhiteSpace(session.IpAddress) || session.Port <= 0)
+            if (string.IsNullOrWhiteSpace(session.IpAddress) || session.Port < 1 || session.Port > ushort.MaxValue)
             {
                 throw new MatchAllocationException("GameLift game session " + session.GameSessionId + " reports ACTIVE but has no address.");
             }

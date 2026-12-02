@@ -160,7 +160,7 @@ namespace Unity.Multiplayer.Core
                 }
             }
 
-            if (mapping == null || string.IsNullOrWhiteSpace(session.Ip))
+            if (mapping == null || string.IsNullOrWhiteSpace(session.Ip) || mapping.Port < 1 || mapping.Port > ushort.MaxValue)
             {
                 await TryStop(session.SessionId, cancellationToken).ConfigureAwait(false);
                 throw new MatchAllocationException("Gameye session " + session.SessionId + " has no '" + GamePortName + "' port mapped.");

@@ -142,8 +142,6 @@ namespace Unity.Multiplayer
             session.ClientDisconnected += RemoveDisconnectedPlayer;
             host.ShuttingDown += OnShuttingDown;
             Debug.Log("[MindAttic.Multiplayer] GameLift process ready on port " + gamePort + ".");
-#else
-            Debug.Log("[MindAttic.Multiplayer] GameLift Server SDK not installed; GameLiftServerHost stays inactive.");
 #endif
         }
 

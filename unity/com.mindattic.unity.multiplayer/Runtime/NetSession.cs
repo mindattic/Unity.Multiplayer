@@ -2110,13 +2110,16 @@ namespace Unity.Multiplayer
                 return;
             }
 
-            try
+            foreach (Delegate each in handler.GetInvocationList())
             {
-                handler();
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
+                try
+                {
+                    ((Action)each)();
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                }
             }
         }
 
@@ -2127,13 +2130,16 @@ namespace Unity.Multiplayer
                 return;
             }
 
-            try
+            foreach (Delegate each in handler.GetInvocationList())
             {
-                handler(value);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
+                try
+                {
+                    ((Action<T>)each)(value);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                }
             }
         }
     }

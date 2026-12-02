@@ -92,6 +92,18 @@ public static class RootCommand
             log.Error(ex.Message);
             return 1;
         }
+        catch (HttpRequestException ex)
+        {
+            // A transient network/DNS/API failure against a cloud provider should read as a
+            // clean error, not an unhandled-exception stack trace.
+            log.Error(ex.Message);
+            return 1;
+        }
+        catch (TaskCanceledException ex)
+        {
+            log.Error(ex.Message);
+            return 1;
+        }
     }
 
     private static int Help(IDeployLog log)

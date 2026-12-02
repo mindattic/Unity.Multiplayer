@@ -54,7 +54,18 @@ public sealed class ProcessRunner : IProcessRunner
             process.StandardInput.Close();
         }
 
-        await process.WaitForExitAsync(ct);
+        try
+        {
+            await process.WaitForExitAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            throw;
+        }
         return new ProcessOutcome(process.ExitCode, stdout.ToString(), stderr.ToString());
     }
 }

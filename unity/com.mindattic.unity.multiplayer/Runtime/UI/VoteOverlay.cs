@@ -237,7 +237,9 @@ namespace Unity.Multiplayer.UI
 
         private void Update()
         {
-            if (_board == null)
+            // Not plain `_board == null`: _board is the IVoteBoard interface, not a UnityEngine.Object, so that
+            // would be ordinary reference equality and miss a Unity-destroyed board (fake-null).
+            if ((UnityEngine.Object)_board == null)
             {
                 Close();
                 return;
@@ -259,7 +261,7 @@ namespace Unity.Multiplayer.UI
         /// <summary>Mirrors the board now (called every frame).</summary>
         public void Refresh()
         {
-            VoteStatus vote = _board != null && _board.IsSpawned ? _board.Status : null;
+            VoteStatus vote = (UnityEngine.Object)_board != null && _board.IsSpawned ? _board.Status : null;
             bool show = vote != null && ShowWhen();
             if (Panel.Visible != show)
             {

@@ -396,8 +396,8 @@ namespace Unity.Multiplayer
             }
 
             _dirty = true;
-            Spawned?.Invoke(this);
             VoteBoards.Add(this);
+            Raise(Spawned, this);
         }
 
         /// <inheritdoc />
@@ -405,8 +405,8 @@ namespace Unity.Multiplayer
         {
             StopServing();
             s_Spawned.Remove(this);
-            Despawned?.Invoke(this);
             VoteBoards.Remove(this);
+            Raise(Despawned, this);
         }
 
         private void OnDestroy()
@@ -414,6 +414,26 @@ namespace Unity.Multiplayer
             StopServing();
             s_Spawned.Remove(this);
             VoteBoards.Remove(this);
+        }
+
+        private static void Raise(Action<VoteBoard> handler, VoteBoard value)
+        {
+            if (handler == null)
+            {
+                return;
+            }
+
+            foreach (Delegate each in handler.GetInvocationList())
+            {
+                try
+                {
+                    ((Action<VoteBoard>)each)(value);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                }
+            }
         }
 
         private void Update()

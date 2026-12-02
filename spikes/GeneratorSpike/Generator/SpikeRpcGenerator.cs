@@ -39,7 +39,9 @@ namespace MindAttic.Spike.Generators
                         && c.Modifiers.Any(SyntaxKind.PartialKeyword)
                         && c.Members.Any(m => m.AttributeLists.Count > 0),
                     static (ctx, ct) => ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, ct) as INamedTypeSymbol)
-                .Where(static s => s != null);
+                .Where(static s => s != null)
+                .Select(static (s, _) => s)
+                .WithComparer(SymbolEqualityComparer.Default); // symbols aren't reliably value-equatable by default; without this, any edit anywhere in the compilation looks "changed" to every type and the whole pipeline recomputes
 
             IncrementalValueProvider<(Compilation, System.Collections.Immutable.ImmutableArray<INamedTypeSymbol>)> all =
                 context.CompilationProvider.Combine(classes.Collect());
@@ -87,7 +89,9 @@ namespace MindAttic.Spike.Generators
                 string handlerArgs = argList.Length == 0 ? "rpcParams.Receive.SenderClientId" : argList + ", rpcParams.Receive.SenderClientId";
 
                 bool hasHandler = type.GetMembers("On" + m.Name).OfType<IMethodSymbol>()
-                    .Any(h => h.Parameters.Length == m.Parameters.Length + 1);
+                    .Any(h => h.Parameters.Length == m.Parameters.Length + 1
+                        && h.Parameters.Take(m.Parameters.Length).Select(p => p.Type).SequenceEqual(m.Parameters.Select(p => p.Type), SymbolEqualityComparer.Default)
+                        && h.Parameters[m.Parameters.Length].Type.SpecialType == SpecialType.System_UInt64);
                 if (!hasHandler)
                 {
                     spc.ReportDiagnostic(Diagnostic.Create(MissingHandler, m.Locations.FirstOrDefault(), m.Name, paramList));

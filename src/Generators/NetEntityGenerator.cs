@@ -50,7 +50,9 @@ namespace Unity.Multiplayer.Generators
                         && !(node is InterfaceDeclarationSyntax)
                         && (t.BaseList != null || t.Members.Any(m => m.AttributeLists.Count > 0)),
                     static (ctx, ct) => ctx.SemanticModel.GetDeclaredSymbol((TypeDeclarationSyntax)ctx.Node, ct) as INamedTypeSymbol)
-                .Where(static t => t != null);
+                .Where(static t => t != null)
+                .Select(static (t, _) => t)
+                .WithComparer(SymbolEqualityComparer.Default); // symbols aren't reliably value-equatable by default; without this, any edit anywhere in the compilation looks "changed" to every type and the whole pipeline recomputes
 
             context.RegisterSourceOutput(context.CompilationProvider.Combine(types.Collect()), static (spc, input) => Execute(spc, input.Left, input.Right));
         }

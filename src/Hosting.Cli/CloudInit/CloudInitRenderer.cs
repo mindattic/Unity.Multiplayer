@@ -92,6 +92,7 @@ public static class CloudInitRenderer
         var text = new StringBuilder();
         text.Append("#!/bin/sh\n");
         text.Append("set -e\n");
+        text.Append("trap 'rm -f ").Append(GhcrTokenPath).Append("' EXIT\n");
         text.Append("if ! command -v docker >/dev/null 2>&1; then\n");
         text.Append("  curl -fsSL https://get.docker.com | sh\n");
         text.Append("fi\n");
@@ -99,13 +100,16 @@ public static class CloudInitRenderer
         text.Append("  echo 'docker compose plugin not found after install' >&2\n");
         text.Append("  exit 1\n");
         text.Append("fi\n");
-        text.Append("cat ").Append(GhcrTokenPath).Append(" | docker login ").Append(ghcrRegistry)
-            .Append(" --username ").Append(ghcrUsername).Append(" --password-stdin\n");
+        text.Append("cat ").Append(GhcrTokenPath).Append(" | docker login ").Append(ShellQuote(ghcrRegistry))
+            .Append(" --username ").Append(ShellQuote(ghcrUsername)).Append(" --password-stdin\n");
         text.Append("rm -f ").Append(GhcrTokenPath).Append('\n');
         text.Append("docker compose -f ").Append(ComposeFileName).Append(" pull\n");
         text.Append("docker compose -f ").Append(ComposeFileName).Append(" up -d\n");
         return text.ToString();
     }
+
+    /// <summary>Wraps a value in single quotes so a POSIX shell takes it as one literal word.</summary>
+    internal static string ShellQuote(string value) => "'" + value.Replace("'", "'\\''") + "'";
 
     /// <summary>
     /// A <c>#cloud-config</c> user-data document for the plain-VPS cloud providers (UM-T26: Hetzner,

@@ -177,7 +177,8 @@ namespace Unity.Multiplayer.Core
 
             using (var requestMessage = new HttpRequestMessage(HttpMethod.Post, string.Empty))
             {
-                requestMessage.Content = new StringContent(json, Encoding.UTF8, ContentType);
+                requestMessage.Content = new StringContent(json, Encoding.UTF8);
+                requestMessage.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(ContentType);
                 requestMessage.Headers.Host = host;
                 requestMessage.Headers.Add("X-Amz-Date", signed.AmzDate);
                 requestMessage.Headers.Add("X-Amz-Target", TargetPrefix + action);

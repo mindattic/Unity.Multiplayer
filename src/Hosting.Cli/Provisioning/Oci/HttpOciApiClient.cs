@@ -163,7 +163,8 @@ public sealed class HttpOciApiClient : IOciApiClient
         using var request = new HttpRequestMessage(method, uri);
         if (jsonBody is not null)
         {
-            request.Content = new StringContent(jsonBody, System.Text.Encoding.UTF8, "application/json");
+            request.Content = new StringContent(jsonBody, System.Text.Encoding.UTF8);
+            request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
         }
 
         OciRequestSigner.SignedHeaders signed = OciRequestSigner.Sign(

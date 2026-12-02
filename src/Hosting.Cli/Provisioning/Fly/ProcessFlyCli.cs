@@ -22,6 +22,6 @@ public sealed class ProcessFlyCli : IFlyCli
         }
 
         var lines = result.StandardOutput.Replace("\r\n", "\n").Split('\n');
-        return string.Join('\n', lines.Length > tailLines ? lines[^tailLines..] : lines);
+        return string.Join('\n', tailLines >= 0 && lines.Length > tailLines ?lines[^tailLines..] : lines);
     }
 }

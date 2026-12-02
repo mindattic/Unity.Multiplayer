@@ -70,7 +70,7 @@ public class CloudInitRendererTests
     public void RenderBootstrapScript_logs_in_pulls_and_starts_then_removes_the_token()
     {
         string script = CloudInitRenderer.RenderBootstrapScript("ghcr.io", "octocat");
-        Assert.That(script, Does.Contain("docker login ghcr.io --username octocat --password-stdin"));
+        Assert.That(script, Does.Contain("docker login 'ghcr.io' --username 'octocat' --password-stdin"));
         Assert.That(script, Does.Contain("docker compose -f docker-compose.yml pull"));
         Assert.That(script, Does.Contain("docker compose -f docker-compose.yml up -d"));
         Assert.That(script, Does.Contain("rm -f /tmp/mp-host-ghcr-token"));

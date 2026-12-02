@@ -214,8 +214,7 @@ public sealed class GceProvisioner : IProvisioner
     {
         "PROVISIONING" or "STAGING" => ServerState.Provisioning,
         "RUNNING" => ServerState.Running,
-        "STOPPING" or "STOPPED" or "SUSPENDED" or "SUSPENDING" => ServerState.Stopped,
-        "TERMINATED" => ServerState.Gone,
+        "STOPPING" or "STOPPED" or "SUSPENDED" or "SUSPENDING" or "TERMINATED" => ServerState.Stopped,
         _ => ServerState.Unknown,
     };
 }

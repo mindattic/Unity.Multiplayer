@@ -69,7 +69,7 @@ public class CloudVpsProvisioner : IProvisioner
         CloudVpsServer server = await _api.CreateServerAsync(
             new CloudVpsCreateRequest(request.ServerName, region, size, _spec.ImageSlug, sshKeyId, userData), ct);
 
-        var mappings = request.Manifest.Ports.ToDictionary(p => p.Port, p => p.Port);
+        var mappings = request.Manifest.Ports.Select(p => p.Port).Distinct().ToDictionary(p => p, p => p);
         return new ProvisionResult(server.Id, server.PublicIp ?? "", mappings);
     }
 
@@ -111,7 +111,7 @@ public class CloudVpsProvisioner : IProvisioner
                 SshTarget target = ResolveTarget(request.Connection, server.PublicIp);
                 // Bound to 127.0.0.1 in the compose file (HOSTING.txt), so the probe runs on the box itself.
                 SshCommandResult probe = await _ssh.RunAsync(target,
-                    $"curl -sf -o /dev/null -w '%{{http_code}}' http://127.0.0.1:{health.Port}{health.Path ?? "/healthz"}", ct);
+                    $"curl -sf -o /dev/null -w '%{{http_code}}' {CloudInitRenderer.ShellQuote($"http://127.0.0.1:{health.Port}{health.Path ?? "/healthz"}")}", ct);
                 if (probe.Succeeded && probe.StandardOutput.Trim() == "200")
                 {
                     log.Info($"{server.PublicIp} is healthy.");

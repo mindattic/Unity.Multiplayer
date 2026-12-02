@@ -83,7 +83,8 @@ public sealed class HttpLightsailApiClient : ILightsailApiClient
         };
         var signed = AwsSigV4Signer.Sign("POST", host, "/", "", extraHeaders, json, _accessKeyId, _secretAccessKey, _region, "lightsail", DateTime.UtcNow);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "") { Content = new StringContent(json, Encoding.UTF8, ContentType) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "") { Content = new StringContent(json, Encoding.UTF8) };
+        request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(ContentType);
         request.Headers.Host = host;
         request.Headers.Add("X-Amz-Date", signed.AmzDate);
         request.Headers.Add("X-Amz-Target", TargetPrefix + action);

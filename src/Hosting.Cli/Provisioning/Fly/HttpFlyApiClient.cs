@@ -30,8 +30,10 @@ public sealed class HttpFlyApiClient : IFlyApiClient
     /// <inheritdoc />
     public async Task EnsureAppAsync(string appName, string orgSlug, CancellationToken ct)
     {
-        HttpResponseMessage response = await _http.PostAsJsonAsync("apps", new { app_name = appName, org_slug = orgSlug }, ct);
-        if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity)
+        using HttpResponseMessage response = await _http.PostAsJsonAsync("apps", new { app_name = appName, org_slug = orgSlug }, ct);
+        if (response.StatusCode == HttpStatusCode.Conflict
+            || (response.StatusCode == HttpStatusCode.UnprocessableEntity
+                && (await response.Content.ReadAsStringAsync(ct)).Contains("taken", StringComparison.OrdinalIgnoreCase)))
         {
             // Fly reports the app name as already taken; treat that as "already exists" the same
             // way the plain-VPS providers treat a duplicate SSH key name -- idempotent, not a failure.
@@ -51,7 +53,7 @@ public sealed class HttpFlyApiClient : IFlyApiClient
 
     private async Task<FlyIpAddress> AllocateIpAsync(string appName, object body, CancellationToken ct)
     {
-        HttpResponseMessage response = await _http.PostAsJsonAsync($"apps/{appName}/ips", body, ct);
+        using HttpResponseMessage response = await _http.PostAsJsonAsync($"apps/{appName}/ips", body, ct);
         await EnsureSuccessAsync(response, ct);
         JsonElement data = await ReadAsync(response, ct);
         return ParseIp(data);
@@ -77,7 +79,7 @@ public sealed class HttpFlyApiClient : IFlyApiClient
     public async Task<FlyMachine> CreateMachineAsync(string appName, FlyCreateMachineRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        HttpResponseMessage response = await _http.PostAsJsonAsync($"apps/{appName}/machines", BuildMachineBody(request), ct);
+        using HttpResponseMessage response = await _http.PostAsJsonAsync($"apps/{appName}/machines", BuildMachineBody(request), ct);
         await EnsureSuccessAsync(response, ct);
         JsonElement data = await ReadAsync(response, ct);
         return ParseMachine(data);
@@ -110,7 +112,7 @@ public sealed class HttpFlyApiClient : IFlyApiClient
     public async Task<FlyMachine> UpdateMachineAsync(string appName, string machineId, FlyCreateMachineRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        HttpResponseMessage response = await _http.PostAsJsonAsync($"apps/{appName}/machines/{machineId}", BuildMachineBody(request), ct);
+        using HttpResponseMessage response = await _http.PostAsJsonAsync($"apps/{appName}/machines/{machineId}", BuildMachineBody(request), ct);
         await EnsureSuccessAsync(response, ct);
         JsonElement data = await ReadAsync(response, ct);
         return ParseMachine(data);
@@ -119,7 +121,7 @@ public sealed class HttpFlyApiClient : IFlyApiClient
     /// <inheritdoc />
     public async Task DestroyMachineAsync(string appName, string machineId, CancellationToken ct)
     {
-        HttpResponseMessage response = await _http.DeleteAsync($"apps/{appName}/machines/{machineId}?force=true", ct);
+        using HttpResponseMessage response = await _http.DeleteAsync($"apps/{appName}/machines/{machineId}?force=true", ct);
         if (response.StatusCode != HttpStatusCode.NotFound)
         {
             await EnsureSuccessAsync(response, ct);
@@ -129,7 +131,7 @@ public sealed class HttpFlyApiClient : IFlyApiClient
     /// <inheritdoc />
     public async Task DestroyAppAsync(string appName, CancellationToken ct)
     {
-        HttpResponseMessage response = await _http.DeleteAsync($"apps/{appName}", ct);
+        using HttpResponseMessage response = await _http.DeleteAsync($"apps/{appName}", ct);
         if (response.StatusCode != HttpStatusCode.NotFound)
         {
             await EnsureSuccessAsync(response, ct);
@@ -157,7 +159,7 @@ public sealed class HttpFlyApiClient : IFlyApiClient
 
     private async Task<JsonElement> GetAsync(string path, CancellationToken ct)
     {
-        HttpResponseMessage response = await _http.GetAsync(path, ct);
+        using HttpResponseMessage response = await _http.GetAsync(path, ct);
         await EnsureSuccessAsync(response, ct);
         return await ReadAsync(response, ct);
     }

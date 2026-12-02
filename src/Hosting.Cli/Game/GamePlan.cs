@@ -351,7 +351,11 @@ public sealed class GamePlan
     {
         if (!string.Equals(Profile, PackageProfiles.RunPod, StringComparison.OrdinalIgnoreCase))
         {
-            return $"http://{publicAddress}:8080"; // the rendezvous container runs beside the game on the box
+            string host = System.Net.IPAddress.TryParse(publicAddress, out System.Net.IPAddress? ip)
+                && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6
+                ? $"[{publicAddress}]"
+                : publicAddress;
+            return $"http://{host}:8080"; // the rendezvous container runs beside the game on the box
         }
 
         if (DryRun)

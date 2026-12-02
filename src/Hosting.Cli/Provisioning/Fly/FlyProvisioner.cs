@@ -251,7 +251,9 @@ public sealed class FlyProvisioner : IProvisioner
     {
         var rendezvousEnv = new Dictionary<string, string>
         {
-            ["Rendezvous__RegistrationSecret"] = environment.GetValueOrDefault("MINDATTIC_RENDEZVOUS_SECRET", ""),
+            ["Rendezvous__RegistrationSecret"] = environment.TryGetValue("MINDATTIC_RENDEZVOUS_SECRET", out string? secret) && !string.IsNullOrEmpty(secret)
+                ? secret
+                : throw new InvalidOperationException("MINDATTIC_RENDEZVOUS_SECRET is required: Fly's rendezvous app would otherwise accept registrations with an empty secret."),
         };
         var rendezvousServices = new List<FlyServicePort> { new(CloudInitRenderer.RendezvousPort, "tcp", CloudInitRenderer.RendezvousPort) };
         return new FlyCreateMachineRequest(machineName, region, rendezvousImage, processGroup, GuestFor(size), rendezvousEnv, rendezvousServices);

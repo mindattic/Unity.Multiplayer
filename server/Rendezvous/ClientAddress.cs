@@ -22,7 +22,7 @@ internal static class ClientAddress
         IPAddress? ip = Of(context);
         if (ip == null)
         {
-            return "unknown";
+            return "connection:" + context.Connection.Id;
         }
 
         if (ip.AddressFamily == AddressFamily.InterNetworkV6)

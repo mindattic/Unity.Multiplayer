@@ -55,7 +55,7 @@ public sealed class AzureVmProvisioner : IProvisioner
     /// <inheritdoc />
     public string DisplayName => "Azure VM (NSG + public IP + NIC + VM, cloud-init)";
 
-    private static string VmNameFor(string serverName) => InvalidNameChars.Replace(serverName, "-").Trim('-') is { Length: > 0 } n ? (n.Length > 64 ? n[..64] : n) : "mp-host-vm";
+    private static string VmNameFor(string serverName) => InvalidNameChars.Replace(serverName, "-").Trim('-') is { Length: > 0 } n ? (n.Length > 64 ? n[..64].TrimEnd('-') : n) : "mp-host-vm";
     private static string NsgNameFor(string serverName) => $"mp-host-{VmNameFor(serverName)}-nsg";
     private static string IpNameFor(string serverName) => $"mp-host-{VmNameFor(serverName)}-ip";
     private static string NicNameFor(string serverName) => $"mp-host-{VmNameFor(serverName)}-nic";

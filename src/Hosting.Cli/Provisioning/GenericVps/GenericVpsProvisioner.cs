@@ -80,7 +80,7 @@ public sealed class GenericVpsProvisioner : IProvisioner
         SshTarget target = ResolveTarget(request.Connection);
         foreach (var port in request.Manifest.Ports.Where(p => !p.IsHealthPort))
         {
-            SshCommandResult result = await _ssh.RunAsync(target, $"command -v ufw >/dev/null 2>&1 && ufw allow {port.Port}/{port.Protocol} || true", ct);
+            SshCommandResult result = await _ssh.RunAsync(target, $"command -v ufw >/dev/null 2>&1 && ufw allow {CloudInitRenderer.ShellQuote($"{port.Port}/{port.Protocol}")} || true", ct);
             if (!result.Succeeded)
             {
                 log.Warn($"Could not confirm firewall rule for {port.Port}/{port.Protocol} on {target.Host}; open it yourself if this box has a firewall.");
@@ -105,7 +105,7 @@ public sealed class GenericVpsProvisioner : IProvisioner
         {
             // Bound to 127.0.0.1 in the compose file (HOSTING.txt), so the probe runs on the box itself.
             SshCommandResult probe = await _ssh.RunAsync(target,
-                $"curl -sf -o /dev/null -w '%{{http_code}}' http://127.0.0.1:{health.Port}{health.Path ?? "/healthz"}", ct);
+                $"curl -sf -o /dev/null -w '%{{http_code}}' {CloudInitRenderer.ShellQuote($"http://127.0.0.1:{health.Port}{health.Path ?? "/healthz"}")}", ct);
             if (probe.Succeeded && probe.StandardOutput.Trim() == "200")
             {
                 log.Info($"{target.Host} is healthy.");

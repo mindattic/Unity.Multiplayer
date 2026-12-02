@@ -63,7 +63,7 @@ public class GenericVpsProvisionerTests
         await _provisioner.OpenFirewallAsync("deploy@203.0.113.5:2222", BuildRequest(), _log, CancellationToken.None);
 
         Assert.That(_ssh.RunCalls, Has.Count.EqualTo(1));
-        Assert.That(_ssh.RunCalls[0].Command, Does.Contain("ufw allow 7777/udp"));
+        Assert.That(_ssh.RunCalls[0].Command, Does.Contain("ufw allow '7777/udp'"));
         Assert.That(_ssh.RunCalls.Any(c => c.Command.Contains("8080")), Is.False);
     }
 

@@ -34,22 +34,76 @@ public sealed class HttpVultrApiClient : ICloudVpsApiClient
     /// <inheritdoc />
     public async Task<string> EnsureSshKeyAsync(string name, string publicKey, CancellationToken ct)
     {
-        JsonElement existing = await GetAsync("ssh-keys", ct);
-        if (existing.TryGetProperty("ssh_keys", out var keys) && keys.ValueKind == JsonValueKind.Array)
+        string? existingId = await FindSshKeyAsync(name, publicKey, ct);
+        if (existingId is not null)
         {
-            foreach (var key in keys.EnumerateArray())
-            {
-                if (key.TryGetProperty("name", out var n) && n.GetString() == name)
-                {
-                    return key.GetProperty("id").GetString() ?? throw new InvalidOperationException("Vultr ssh key id was null.");
-                }
-            }
+            return existingId;
         }
 
         HttpResponseMessage response = await _http.PostAsJsonAsync("ssh-keys", new { name, ssh_key = publicKey }, ct);
+        if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity)
+        {
+            // Vultr rejects a duplicate key with a 4xx rather than returning the existing one, and
+            // another deploy may have created it between the lookup and this POST.
+            string? raced = await FindSshKeyAsync(name, publicKey, ct);
+            if (raced is not null)
+            {
+                return raced;
+            }
+        }
+
         await EnsureSuccessAsync(response, ct);
         JsonElement created = await ReadAsync(response, ct);
         return created.GetProperty("ssh_key").GetProperty("id").GetString() ?? throw new InvalidOperationException("Vultr ssh key id was null.");
+    }
+
+    /// <summary>
+    /// Walks every cursor page of <c>ssh-keys</c> and returns the id of the key with the same key
+    /// material as <paramref name="publicKey"/>, else of the first key named <paramref name="name"/>.
+    /// </summary>
+    private async Task<string?> FindSshKeyAsync(string name, string publicKey, CancellationToken ct)
+    {
+        string? byName = null;
+        string? cursor = null;
+        var seenCursors = new HashSet<string>(StringComparer.Ordinal);
+        while (true)
+        {
+            string path = cursor is null ? "ssh-keys?per_page=500" : $"ssh-keys?per_page=500&cursor={Uri.EscapeDataString(cursor)}";
+            JsonElement data = await GetAsync(path, ct);
+            if (data.TryGetProperty("ssh_keys", out var keys) && keys.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var key in keys.EnumerateArray())
+                {
+                    string? id = key.TryGetProperty("id", out var idEl) ? idEl.GetString() : null;
+                    if (id is null) continue;
+
+                    if (key.TryGetProperty("ssh_key", out var material) && SshPublicKey.SameKey(material.GetString(), publicKey))
+                    {
+                        return id;
+                    }
+
+                    if (byName is null && key.TryGetProperty("name", out var n) && n.GetString() == name)
+                    {
+                        byName = id;
+                    }
+                }
+            }
+
+            cursor = data.TryGetProperty("meta", out var meta)
+                && meta.ValueKind == JsonValueKind.Object
+                && meta.TryGetProperty("links", out var links)
+                && links.ValueKind == JsonValueKind.Object
+                && links.TryGetProperty("next", out var next)
+                && next.ValueKind == JsonValueKind.String
+                    ? next.GetString()
+                    : null;
+            if (string.IsNullOrEmpty(cursor) || !seenCursors.Add(cursor))
+            {
+                break;
+            }
+        }
+
+        return byName;
     }
 
     /// <inheritdoc />

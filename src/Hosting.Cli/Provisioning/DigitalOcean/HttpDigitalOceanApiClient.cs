@@ -31,22 +31,70 @@ public sealed class HttpDigitalOceanApiClient : ICloudVpsApiClient
     /// <inheritdoc />
     public async Task<string> EnsureSshKeyAsync(string name, string publicKey, CancellationToken ct)
     {
-        JsonElement existing = await GetAsync("account/keys", ct);
-        if (existing.TryGetProperty("ssh_keys", out var keys) && keys.ValueKind == JsonValueKind.Array)
+        string? existingId = await FindSshKeyAsync(name, publicKey, ct);
+        if (existingId is not null)
         {
-            foreach (var key in keys.EnumerateArray())
-            {
-                if (key.TryGetProperty("name", out var n) && n.GetString() == name)
-                {
-                    return key.GetProperty("id").GetRawText();
-                }
-            }
+            return existingId;
         }
 
         HttpResponseMessage response = await _http.PostAsJsonAsync("account/keys", new { name, public_key = publicKey }, ct);
+        if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity)
+        {
+            // DigitalOcean answers 422 "SSH Key is already in use on your account" when the same key
+            // material exists (possibly under another name), or another deploy created it meanwhile.
+            string? raced = await FindSshKeyAsync(name, publicKey, ct);
+            if (raced is not null)
+            {
+                return raced;
+            }
+        }
+
         await EnsureSuccessAsync(response, ct);
         JsonElement created = await ReadAsync(response, ct);
         return created.GetProperty("ssh_key").GetProperty("id").GetRawText();
+    }
+
+    /// <summary>
+    /// Walks every page of <c>account/keys</c> and returns the id of the key with the same key
+    /// material as <paramref name="publicKey"/>, else of the first key named <paramref name="name"/>.
+    /// </summary>
+    private async Task<string?> FindSshKeyAsync(string name, string publicKey, CancellationToken ct)
+    {
+        string? byName = null;
+        for (int page = 1; ; page++)
+        {
+            JsonElement data = await GetAsync($"account/keys?per_page=200&page={page}", ct);
+            if (!data.TryGetProperty("ssh_keys", out var keys) || keys.ValueKind != JsonValueKind.Array || keys.GetArrayLength() == 0)
+            {
+                break;
+            }
+
+            foreach (var key in keys.EnumerateArray())
+            {
+                if (key.TryGetProperty("public_key", out var material) && SshPublicKey.SameKey(material.GetString(), publicKey))
+                {
+                    return key.GetProperty("id").GetRawText();
+                }
+
+                if (byName is null && key.TryGetProperty("name", out var n) && n.GetString() == name)
+                {
+                    byName = key.GetProperty("id").GetRawText();
+                }
+            }
+
+            bool hasNext = data.TryGetProperty("links", out var links)
+                && links.ValueKind == JsonValueKind.Object
+                && links.TryGetProperty("pages", out var pages)
+                && pages.ValueKind == JsonValueKind.Object
+                && pages.TryGetProperty("next", out var next)
+                && next.ValueKind == JsonValueKind.String;
+            if (!hasNext)
+            {
+                break;
+            }
+        }
+
+        return byName;
     }
 
     /// <inheritdoc />

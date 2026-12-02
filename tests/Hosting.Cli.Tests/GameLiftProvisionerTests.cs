@@ -177,6 +177,7 @@ public class GameLiftProvisionerTests
     public async Task UpdateAsync_creates_a_new_fleet_then_repoints_the_existing_alias()
     {
         string serverId = GameLiftServerId.Combine("fleet-1", "alias-1", "build-1");
+        _api.BuildToReturn = new GameLiftBuild("build-2", "READY", "bucket", "key", "role", "AKIA", "secret", "token");
         _api.FleetToReturn = new GameLiftFleet("fleet-2", "ACTIVE", null);
         _api.AliasIdToReturn = "alias-2";
 
@@ -187,6 +188,8 @@ public class GameLiftProvisionerTests
         Assert.That(repointedAlias, Is.EqualTo("alias-1"));
         Assert.That(newFleet, Is.EqualTo("fleet-2"));
         Assert.That(_api.DeleteAliasCalls, Is.EqualTo(new[] { "alias-2" }), "the fleet's own freshly-created alias is redundant once the existing alias is repointed");
+        Assert.That(_api.DeleteFleetCalls, Is.EqualTo(new[] { "fleet-1" }), "the superseded fleet must be torn down, not leaked");
+        Assert.That(_api.DeleteBuildCalls, Is.EqualTo(new[] { "build-1" }), "the superseded build must be torn down, not leaked");
     }
 
     [Test]

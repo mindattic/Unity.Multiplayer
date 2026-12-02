@@ -163,20 +163,26 @@ public sealed class GameLiftProvisioner : IProvisioner
     /// <inheritdoc />
     /// <remarks>
     /// Blue/green: uploads the freshly-built package as a new build, creates a new fleet from it and
-    /// waits for it to go ACTIVE, then repoints the alias at the new fleet. The old fleet is left
-    /// running (and its build kept) -- delete it yourself with <c>mp-host destroy</c> once you have
-    /// confirmed the new one serves matches correctly; GameLift's own in-flight game sessions on it
-    /// are not interrupted by this update.
+    /// waits for it to go ACTIVE, then repoints the alias at the new fleet and deletes the superseded
+    /// fleet and build. GameLift's own in-flight game sessions on the old fleet are not interrupted
+    /// by the repoint, but the old fleet itself is torn down as soon as the alias moves off it.
     /// </remarks>
     public async Task UpdateAsync(string serverId, ProvisionRequest request, IDeployLog log, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var (_, aliasId, _) = GameLiftServerId.Split(serverId);
+        var (oldFleetId, aliasId, oldBuildId) = GameLiftServerId.Split(serverId);
         ProvisionResult provisioned = await ProvisionAsync(request, log, ct);
-        var (newFleetId, newAliasId, _) = GameLiftServerId.Split(provisioned.ServerId);
+        var (newFleetId, newAliasId, newBuildId) = GameLiftServerId.Split(provisioned.ServerId);
         log.Info($"Repointing alias {aliasId} at the new fleet {newFleetId} (dropping the fleet's own new alias {newAliasId}).");
         await _api.UpdateAliasAsync(aliasId, newFleetId, ct);
         await _api.DeleteAliasAsync(newAliasId, ct);
+
+        log.Info($"Deleting the superseded GameLift fleet {oldFleetId} and build {oldBuildId}.");
+        await _api.DeleteFleetAsync(oldFleetId, ct);
+        await _api.DeleteBuildAsync(oldBuildId, ct);
+
+        string combinedServerId = GameLiftServerId.Combine(newFleetId, aliasId, newBuildId);
+        log.Info($"Server id: {combinedServerId}");
     }
 
     /// <inheritdoc />

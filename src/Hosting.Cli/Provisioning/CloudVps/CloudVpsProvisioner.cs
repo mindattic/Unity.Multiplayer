@@ -169,9 +169,11 @@ public class CloudVpsProvisioner : IProvisioner
     }
 
     /// <inheritdoc />
+    /// <remarks>Deletes the firewall <see cref="OpenFirewallAsync"/> created before destroying the server, since providers that require detaching a firewall from its server first (Hetzner, Vultr) need it to still exist.</remarks>
     public async Task DestroyAsync(string serverId, ProviderConnection connection, IDeployLog log, CancellationToken ct)
     {
         log.Info($"Destroying {_spec.DisplayName} server {serverId}.");
+        await _api.DeleteFirewallAsync(serverId, ct);
         await _api.DestroyServerAsync(serverId, ct);
     }
 

@@ -171,6 +171,42 @@ public sealed class HttpVultrApiClient : ICloudVpsApiClient
         }
     }
 
+    /// <inheritdoc />
+    /// <remarks>Vultr refuses to delete a firewall group while an instance is attached to it, so this detaches the instance first (an empty <c>firewall_group_id</c>).</remarks>
+    public async Task DeleteFirewallAsync(string serverId, CancellationToken ct)
+    {
+        string description = $"mp-host-{serverId}";
+        JsonElement data = await GetAsync("firewalls", ct);
+        if (!data.TryGetProperty("firewall_groups", out var groups) || groups.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (var group in groups.EnumerateArray())
+        {
+            if (!group.TryGetProperty("description", out var d) || d.GetString() != description) continue;
+            string groupId = group.GetProperty("id").GetString() ?? throw new InvalidOperationException("Vultr firewall group id was null.");
+
+            var detach = new HttpRequestMessage(HttpMethod.Patch, $"instances/{serverId}")
+            {
+                Content = JsonContent.Create(new { firewall_group_id = "" }),
+            };
+            HttpResponseMessage detachResponse = await _http.SendAsync(detach, ct);
+            if (detachResponse.StatusCode != HttpStatusCode.NotFound)
+            {
+                await EnsureSuccessAsync(detachResponse, ct);
+            }
+
+            HttpResponseMessage deleteResponse = await _http.DeleteAsync($"firewalls/{groupId}", ct);
+            if (deleteResponse.StatusCode != HttpStatusCode.NotFound)
+            {
+                await EnsureSuccessAsync(deleteResponse, ct);
+            }
+
+            return;
+        }
+    }
+
     private async Task<JsonElement> GetAsync(string path, CancellationToken ct)
     {
         HttpResponseMessage response = await _http.GetAsync(path, ct);

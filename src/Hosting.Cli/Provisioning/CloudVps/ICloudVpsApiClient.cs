@@ -31,4 +31,13 @@ public interface ICloudVpsApiClient
 
     /// <summary>Permanently destroys the server.</summary>
     Task DestroyServerAsync(string serverId, CancellationToken ct);
+
+    /// <summary>
+    /// Deletes the firewall/security group <see cref="EnsureFirewallAsync"/> created for
+    /// <paramref name="serverId"/> (looked up by the same deterministic <c>mp-host-{serverId}</c>
+    /// name/label/description <see cref="EnsureFirewallAsync"/> gave it, since no id ever travels
+    /// back to the caller), detaching it from the server first where the provider requires that. A
+    /// no-op if no such firewall exists; always safe to call twice.
+    /// </summary>
+    Task DeleteFirewallAsync(string serverId, CancellationToken ct);
 }

@@ -109,6 +109,32 @@ public sealed class HttpHetznerApiClient : ICloudVpsApiClient
         }
     }
 
+    /// <inheritdoc />
+    /// <remarks>Hetzner refuses to delete a Firewall still applied to a resource, so this removes it from the server first.</remarks>
+    public async Task DeleteFirewallAsync(string serverId, CancellationToken ct)
+    {
+        string name = $"mp-host-{serverId}";
+        JsonElement existing = await GetAsync($"firewalls?name={Uri.EscapeDataString(name)}", ct);
+        if (!existing.TryGetProperty("firewalls", out var firewalls) || firewalls.ValueKind != JsonValueKind.Array || firewalls.GetArrayLength() == 0)
+        {
+            return;
+        }
+
+        string firewallId = firewalls[0].GetProperty("id").GetRawText();
+        var detach = new { remove_from = new object[] { new { type = "server", server = new { id = ParseId(serverId) } } } };
+        HttpResponseMessage detachResponse = await _http.PostAsJsonAsync($"firewalls/{firewallId}/actions/remove_from_resources", detach, ct);
+        if (detachResponse.StatusCode != HttpStatusCode.NotFound)
+        {
+            await EnsureSuccessAsync(detachResponse, ct);
+        }
+
+        HttpResponseMessage deleteResponse = await _http.DeleteAsync($"firewalls/{firewallId}", ct);
+        if (deleteResponse.StatusCode != HttpStatusCode.NotFound)
+        {
+            await EnsureSuccessAsync(deleteResponse, ct);
+        }
+    }
+
     private async Task<JsonElement> GetAsync(string path, CancellationToken ct)
     {
         HttpResponseMessage response = await _http.GetAsync(path, ct);

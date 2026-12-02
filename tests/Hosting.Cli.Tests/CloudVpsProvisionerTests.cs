@@ -174,4 +174,11 @@ public class CloudVpsProvisionerTests
         Assert.That(_api.DestroyCalls, Is.EqualTo(new[] { "server-1" }));
         Assert.That(_ssh.RunCalls, Is.Empty);
     }
+
+    [Test]
+    public async Task DestroyAsync_also_deletes_the_firewall_EnsureFirewallAsync_created()
+    {
+        await _provisioner.DestroyAsync("server-1", _connection, _log, CancellationToken.None);
+        Assert.That(_api.DeleteFirewallCalls, Is.EqualTo(new[] { "server-1" }));
+    }
 }

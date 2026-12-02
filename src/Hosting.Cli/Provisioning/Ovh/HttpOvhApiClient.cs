@@ -122,6 +122,54 @@ public sealed class HttpOvhApiClient : ICloudVpsApiClient
         }
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// OVH security groups are region-scoped, so this reads the instance's region to find it, then
+    /// detaches it from the instance before deleting the group itself (the same order
+    /// <see cref="EnsureFirewallAsync"/> created it in, reversed).
+    /// </remarks>
+    public async Task DeleteFirewallAsync(string serverId, CancellationToken ct)
+    {
+        string name = $"mp-host-{serverId}";
+        JsonElement instance;
+        try
+        {
+            instance = await SendAsync(HttpMethod.Get, $"{ProjectPath}/instance/{serverId}", null, ct);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("(404)", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        string region = instance.GetProperty("region").GetString() ?? throw new InvalidOperationException("OVH instance had no region.");
+        JsonElement groups = await SendAsync(HttpMethod.Get, $"{ProjectPath}/region/{region}/securityGroup", null, ct);
+        foreach (var group in groups.EnumerateArray())
+        {
+            if (!group.TryGetProperty("name", out var n) || n.GetString() != name) continue;
+            string groupId = group.GetProperty("id").GetString() ?? throw new InvalidOperationException("OVH security group id was null.");
+
+            try
+            {
+                await SendAsync(HttpMethod.Delete, $"{ProjectPath}/instance/{serverId}/securityGroup/{groupId}", null, ct);
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("(404)", StringComparison.Ordinal))
+            {
+                // Already detached.
+            }
+
+            try
+            {
+                await SendAsync(HttpMethod.Delete, $"{ProjectPath}/region/{region}/securityGroup/{groupId}", null, ct);
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("(404)", StringComparison.Ordinal))
+            {
+                // Already gone.
+            }
+
+            return;
+        }
+    }
+
     private async Task<JsonElement> SendAsync(HttpMethod method, string path, object? body, CancellationToken ct)
     {
         string baseUrl = (_http.BaseAddress?.ToString() ?? throw new InvalidOperationException("HttpClient.BaseAddress is required for OVH.")).TrimEnd('/');

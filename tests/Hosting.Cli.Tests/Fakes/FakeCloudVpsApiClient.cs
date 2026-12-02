@@ -10,6 +10,7 @@ public sealed class FakeCloudVpsApiClient : ICloudVpsApiClient
     public List<string> GetCalls { get; } = new();
     public List<(string ServerId, IReadOnlyList<CloudVpsFirewallRule> Rules)> FirewallCalls { get; } = new();
     public List<string> DestroyCalls { get; } = new();
+    public List<string> DeleteFirewallCalls { get; } = new();
 
     public string SshKeyIdToReturn { get; set; } = "key-1";
     public CloudVpsServer ServerToCreate { get; set; } = new("server-1", "198.51.100.1", "running");
@@ -43,6 +44,12 @@ public sealed class FakeCloudVpsApiClient : ICloudVpsApiClient
     public Task DestroyServerAsync(string serverId, CancellationToken ct)
     {
         DestroyCalls.Add(serverId);
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteFirewallAsync(string serverId, CancellationToken ct)
+    {
+        DeleteFirewallCalls.Add(serverId);
         return Task.CompletedTask;
     }
 }

@@ -99,6 +99,30 @@ public sealed class HttpLinodeApiClient : ICloudVpsApiClient
         }
     }
 
+    /// <inheritdoc />
+    public async Task DeleteFirewallAsync(string serverId, CancellationToken ct)
+    {
+        string label = $"mp-host-{serverId}";
+        JsonElement data = await GetAsync("networking/firewalls", ct);
+        if (!data.TryGetProperty("data", out var firewalls) || firewalls.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (var firewall in firewalls.EnumerateArray())
+        {
+            if (!firewall.TryGetProperty("label", out var l) || l.GetString() != label) continue;
+            string firewallId = firewall.GetProperty("id").GetRawText();
+            HttpResponseMessage response = await _http.DeleteAsync($"networking/firewalls/{firewallId}", ct);
+            if (response.StatusCode != HttpStatusCode.NotFound)
+            {
+                await EnsureSuccessAsync(response, ct);
+            }
+
+            return;
+        }
+    }
+
     private async Task<JsonElement> GetAsync(string path, CancellationToken ct)
     {
         HttpResponseMessage response = await _http.GetAsync(path, ct);

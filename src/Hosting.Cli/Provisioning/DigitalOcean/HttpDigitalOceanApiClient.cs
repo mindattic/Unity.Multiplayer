@@ -152,6 +152,30 @@ public sealed class HttpDigitalOceanApiClient : ICloudVpsApiClient
         }
     }
 
+    /// <inheritdoc />
+    public async Task DeleteFirewallAsync(string serverId, CancellationToken ct)
+    {
+        string name = $"mp-host-{serverId}";
+        JsonElement data = await GetAsync("firewalls", ct);
+        if (!data.TryGetProperty("firewalls", out var firewalls) || firewalls.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (var firewall in firewalls.EnumerateArray())
+        {
+            if (!firewall.TryGetProperty("name", out var n) || n.GetString() != name) continue;
+            string firewallId = firewall.GetProperty("id").GetString() ?? throw new InvalidOperationException("DigitalOcean firewall id was null.");
+            HttpResponseMessage response = await _http.DeleteAsync($"firewalls/{firewallId}", ct);
+            if (response.StatusCode != HttpStatusCode.NotFound)
+            {
+                await EnsureSuccessAsync(response, ct);
+            }
+
+            return;
+        }
+    }
+
     private async Task<JsonElement> GetAsync(string path, CancellationToken ct)
     {
         HttpResponseMessage response = await _http.GetAsync(path, ct);

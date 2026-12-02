@@ -62,4 +62,11 @@ public sealed class DryRunCloudVpsApiClient : ICloudVpsApiClient
         _log.DryRun($"{_providerName}: DELETE {_apiBaseUrl} server '{serverId}'.");
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public Task DeleteFirewallAsync(string serverId, CancellationToken ct)
+    {
+        _log.DryRun($"{_providerName}: DELETE {_apiBaseUrl} firewall for '{serverId}'.");
+        return Task.CompletedTask;
+    }
 }

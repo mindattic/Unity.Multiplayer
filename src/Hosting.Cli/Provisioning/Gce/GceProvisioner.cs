@@ -74,8 +74,9 @@ public sealed class GceProvisioner : IProvisioner
         string tag = FirewallNameFor(request.ServerName);
 
         string compose = CloudInitRenderer.RenderCompose(request.Manifest, request.ImageReference, rendezvousImage, request.EnvironmentVariables);
-        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername);
-        string startupScript = CloudInitRenderer.RenderStartupScript(sshUser, compose, bootstrap, request.GhcrToken);
+        string ghcrTokenPath = CloudInitRenderer.NewGhcrTokenPath();
+        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername, ghcrTokenPath);
+        string startupScript = CloudInitRenderer.RenderStartupScript(sshUser, compose, bootstrap, request.GhcrToken, ghcrTokenPath);
         string sshPublicKey = File.ReadAllText(sshPublicKeyPath).Trim();
 
         log.Info($"Creating a {machineType} GCE instance for {request.ServerName} in {zone} from {sourceImage}.");

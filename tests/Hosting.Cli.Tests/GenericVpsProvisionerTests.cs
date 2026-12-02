@@ -41,13 +41,28 @@ public class GenericVpsProvisionerTests
 
         Assert.That(result.ServerId, Is.EqualTo("deploy@203.0.113.5:2222"));
         Assert.That(result.PublicAddress, Is.EqualTo("203.0.113.5"));
+        var tokenUpload = _ssh.UploadCalls.Single(u => u.RemotePath.StartsWith("/tmp/mp-host-ghcr-token.", StringComparison.Ordinal));
+        Assert.That(tokenUpload.RemotePath, Does.Match(@"^/tmp/mp-host-ghcr-token\.[A-Za-z0-9]{16}$"));
         Assert.That(_ssh.UploadCalls.Select(u => u.RemotePath), Is.EquivalentTo(new[]
         {
-            "docker-compose.yml", "/tmp/mp-host-ghcr-token", "/tmp/mp-host-bootstrap.sh",
+            "docker-compose.yml", tokenUpload.RemotePath, "/tmp/mp-host-bootstrap.sh",
         }));
         Assert.That(_ssh.UploadCalls.Single(u => u.RemotePath == "docker-compose.yml").Content, Does.Contain("ghcr.io/mindattic/game:v1"));
-        Assert.That(_ssh.UploadCalls.Single(u => u.RemotePath == "/tmp/mp-host-ghcr-token").Content, Is.EqualTo("ghp_token"));
-        Assert.That(_ssh.RunCalls.Single().Command, Does.Contain("mp-host-bootstrap.sh"));
+        Assert.That(tokenUpload.Content, Is.EqualTo("ghp_token"));
+        Assert.That(_ssh.UploadCalls.Single(u => u.RemotePath == "/tmp/mp-host-bootstrap.sh").Content, Does.Contain("trap 'rm -f " + tokenUpload.RemotePath + "' EXIT"));
+        Assert.That(_ssh.RunCalls.Select(c => c.Command), Is.EqualTo(new[]
+        {
+            "(umask 077 && set -C && : > " + tokenUpload.RemotePath + ")",
+            "chmod +x /tmp/mp-host-bootstrap.sh && sh /tmp/mp-host-bootstrap.sh",
+        }));
+    }
+
+    [Test]
+    public void ProvisionAsync_uploads_nothing_secret_when_the_token_file_cannot_be_created()
+    {
+        _ssh.Responses.Add(("set -C", new SshCommandResult(1, "", "cannot overwrite existing file")));
+        Assert.ThrowsAsync<InvalidOperationException>(() => _provisioner.ProvisionAsync(BuildRequest(), _log, CancellationToken.None));
+        Assert.That(_ssh.UploadCalls.Any(u => u.Content == "ghp_token"), Is.False);
     }
 
     [Test]

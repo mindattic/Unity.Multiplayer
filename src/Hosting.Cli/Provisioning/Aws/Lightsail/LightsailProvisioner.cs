@@ -62,8 +62,9 @@ public sealed class LightsailProvisioner : IProvisioner
         string rendezvousImage = options.GetValueOrDefault("rendezvousImage", DefaultRendezvousImage);
 
         string compose = CloudInitRenderer.RenderCompose(request.Manifest, request.ImageReference, rendezvousImage, request.EnvironmentVariables);
-        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername);
-        string userData = CloudInitRenderer.RenderCloudConfig(sshUser, compose, bootstrap, request.GhcrToken);
+        string ghcrTokenPath = CloudInitRenderer.NewGhcrTokenPath();
+        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername, ghcrTokenPath);
+        string userData = CloudInitRenderer.RenderCloudConfig(sshUser, compose, bootstrap, request.GhcrToken, ghcrTokenPath);
 
         log.Info($"Creating a {bundleId} Lightsail instance for {request.ServerName} from {blueprintId} in {zone}.");
         LightsailInstance instance = await _api.CreateInstanceAsync(

@@ -5,6 +5,8 @@ namespace Unity.Multiplayer.Hosting.Cli.Tests;
 [TestFixture]
 public class CloudInitRendererTests
 {
+    private const string TokenPath = "/tmp/mp-host-ghcr-token.Abc123XYZ";
+
     [Test]
     public void RenderCompose_references_the_pushed_image_not_a_local_build()
     {
@@ -69,11 +71,35 @@ public class CloudInitRendererTests
     [Test]
     public void RenderBootstrapScript_logs_in_pulls_and_starts_then_removes_the_token()
     {
-        string script = CloudInitRenderer.RenderBootstrapScript("ghcr.io", "octocat");
+        string script = CloudInitRenderer.RenderBootstrapScript("ghcr.io", "octocat", TokenPath);
+        Assert.That(script, Does.Contain("trap 'rm -f " + TokenPath + "' EXIT"));
         Assert.That(script, Does.Contain("docker login 'ghcr.io' --username 'octocat' --password-stdin"));
         Assert.That(script, Does.Contain("docker compose -f docker-compose.yml pull"));
         Assert.That(script, Does.Contain("docker compose -f docker-compose.yml up -d"));
-        Assert.That(script, Does.Contain("rm -f /tmp/mp-host-ghcr-token"));
+        Assert.That(script, Does.Contain("rm -f " + TokenPath + "\n"));
+    }
+
+    [TestCase("/tmp/mp-host-ghcr-token")]
+    [TestCase("/tmp/mp-host-ghcr-token.")]
+    [TestCase("/tmp/mp-host-ghcr-token.abc'; rm -rf /")]
+    [TestCase("/tmp/mp-host-ghcr-token.abc def")]
+    [TestCase("/tmp/mp-host-ghcr-token.../../etc/passwd")]
+    [TestCase("/var/tmp/mp-host-ghcr-token.abc")]
+    public void Every_renderer_rejects_a_token_path_that_is_not_the_prefix_plus_letters_and_digits(string badPath)
+    {
+        Assert.Throws<ArgumentException>(() => CloudInitRenderer.RenderBootstrapScript("ghcr.io", "octocat", badPath));
+        Assert.Throws<ArgumentException>(() => CloudInitRenderer.RenderCloudConfig("ubuntu", "c", "b", "t", badPath));
+        Assert.Throws<ArgumentException>(() => CloudInitRenderer.RenderStartupScript("ubuntu", "c", "b", "t", badPath));
+    }
+
+    [Test]
+    public void NewGhcrTokenPath_is_a_valid_random_path_per_call()
+    {
+        string first = CloudInitRenderer.NewGhcrTokenPath();
+        string second = CloudInitRenderer.NewGhcrTokenPath();
+        Assert.That(first, Does.Match(@"^/tmp/mp-host-ghcr-token\.[A-Za-z0-9]{16}$"));
+        Assert.That(second, Is.Not.EqualTo(first));
+        Assert.DoesNotThrow(() => CloudInitRenderer.RenderBootstrapScript("ghcr.io", "octocat", first));
     }
 
     [Test]
@@ -88,7 +114,7 @@ public class CloudInitRendererTests
         Assert.That(userData, Does.Contain("ssh_authorized_keys:"));
         Assert.That(userData, Does.Contain("ssh-ed25519 AAAA... me@laptop"));
         Assert.That(userData, Does.Contain("path: /root/docker-compose.yml"));
-        Assert.That(userData, Does.Contain("path: /tmp/mp-host-ghcr-token"));
+        Assert.That(userData, Does.Match(@"path: /tmp/mp-host-ghcr-token\.[A-Za-z0-9]{16}\n    permissions: '0600'"));
         Assert.That(userData, Does.Contain("path: /root/mp-host-bootstrap.sh"));
         Assert.That(userData, Does.Contain("ghcr.io/mindattic/game:v1"));
         Assert.That(userData, Does.Contain("ghp_token"));
@@ -110,12 +136,12 @@ public class CloudInitRendererTests
     public void RenderCloudConfig_is_a_cloud_config_that_writes_compose_token_and_bootstrap_into_the_ssh_users_home()
     {
         string compose = CloudInitRenderer.RenderCompose(TestManifests.WithHealthPort(), "img", "rzv", new Dictionary<string, string>());
-        string bootstrap = CloudInitRenderer.RenderBootstrapScript("ghcr.io", "octocat");
-        string cloudConfig = CloudInitRenderer.RenderCloudConfig("ubuntu", compose, bootstrap, "ghp_token");
+        string bootstrap = CloudInitRenderer.RenderBootstrapScript("ghcr.io", "octocat", TokenPath);
+        string cloudConfig = CloudInitRenderer.RenderCloudConfig("ubuntu", compose, bootstrap, "ghp_token", TokenPath);
 
         Assert.That(cloudConfig, Does.StartWith("#cloud-config\n"));
         Assert.That(cloudConfig, Does.Contain("path: /home/ubuntu/docker-compose.yml"));
-        Assert.That(cloudConfig, Does.Contain("path: /tmp/mp-host-ghcr-token"));
+        Assert.That(cloudConfig, Does.Contain("path: " + TokenPath + "\n"));
         Assert.That(cloudConfig, Does.Contain("path: /home/ubuntu/mp-host-bootstrap.sh"));
         Assert.That(cloudConfig, Does.Contain("cd /home/ubuntu && ./mp-host-bootstrap.sh"));
     }
@@ -123,7 +149,7 @@ public class CloudInitRendererTests
     [Test]
     public void RenderCloudConfig_base64_encodes_every_files_content()
     {
-        string cloudConfig = CloudInitRenderer.RenderCloudConfig("ubuntu", "compose-body", "bootstrap-body", "token-body");
+        string cloudConfig = CloudInitRenderer.RenderCloudConfig("ubuntu", "compose-body", "bootstrap-body", "token-body", TokenPath);
         Assert.That(cloudConfig, Does.Contain(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("compose-body"))));
         Assert.That(cloudConfig, Does.Contain(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("token-body"))));
     }
@@ -132,13 +158,13 @@ public class CloudInitRendererTests
     public void RenderStartupScript_is_a_plain_shell_script_that_writes_the_same_three_files_and_runs_bootstrap()
     {
         string compose = CloudInitRenderer.RenderCompose(TestManifests.WithHealthPort(), "img", "rzv", new Dictionary<string, string>());
-        string bootstrap = CloudInitRenderer.RenderBootstrapScript("ghcr.io", "octocat");
-        string script = CloudInitRenderer.RenderStartupScript("ubuntu", compose, bootstrap, "ghp_token");
+        string bootstrap = CloudInitRenderer.RenderBootstrapScript("ghcr.io", "octocat", TokenPath);
+        string script = CloudInitRenderer.RenderStartupScript("ubuntu", compose, bootstrap, "ghp_token", TokenPath);
 
         Assert.That(script, Does.StartWith("#!/bin/sh\n"));
         Assert.That(script, Does.Not.Contain("#cloud-config"));
         Assert.That(script, Does.Contain("cat > /home/ubuntu/docker-compose.yml"));
-        Assert.That(script, Does.Contain("cat > /tmp/mp-host-ghcr-token"));
+        Assert.That(script, Does.Contain("( umask 077; set -C; cat > " + TokenPath + " <<'MPHOST_EOF'\nghp_token\nMPHOST_EOF\n)\n"));
         Assert.That(script, Does.Contain("cat > /home/ubuntu/mp-host-bootstrap.sh"));
         Assert.That(script, Does.Contain("ghp_token"));
         Assert.That(script, Does.Contain("cd /home/ubuntu && ./mp-host-bootstrap.sh"));

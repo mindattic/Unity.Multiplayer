@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using Unity.Multiplayer.Hosting.Cli.Packaging;
 
@@ -19,8 +20,34 @@ public static class CloudInitRenderer
     /// <summary>The rendezvous service's published TCP port, in every rendered compose file.</summary>
     public const int RendezvousPort = 8080;
 
-    /// <summary>The GHCR token's path on the host, written once by provisioning and removed by the bootstrap script.</summary>
-    public const string GhcrTokenPath = "/tmp/mp-host-ghcr-token";
+    /// <summary>
+    /// The fixed part of the GHCR token's path on the host; <see cref="NewGhcrTokenPath"/> appends a
+    /// random suffix per deploy so no other user on the box can predict, pre-create or symlink it.
+    /// </summary>
+    public const string GhcrTokenPathPrefix = "/tmp/mp-host-ghcr-token.";
+
+    private const string GhcrTokenPathAlphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private const int GhcrTokenPathSuffixLength = 16;
+
+    /// <summary>A fresh, unpredictable GHCR token path for one deploy (mktemp-style).</summary>
+    public static string NewGhcrTokenPath() =>
+        GhcrTokenPathPrefix + RandomNumberGenerator.GetString(GhcrTokenPathAlphabet, GhcrTokenPathSuffixLength);
+
+    /// <summary>
+    /// Rejects anything but <see cref="GhcrTokenPathPrefix"/> plus ASCII letters/digits: the path is
+    /// embedded unquoted in the bootstrap script's trap and in shell redirections.
+    /// </summary>
+    internal static void ValidateGhcrTokenPath(string ghcrTokenPath)
+    {
+        ArgumentNullException.ThrowIfNull(ghcrTokenPath);
+        bool valid = ghcrTokenPath.StartsWith(GhcrTokenPathPrefix, StringComparison.Ordinal)
+            && ghcrTokenPath.Length > GhcrTokenPathPrefix.Length
+            && !ghcrTokenPath.AsSpan(GhcrTokenPathPrefix.Length).ContainsAnyExcept(GhcrTokenPathAlphabet);
+        if (!valid)
+        {
+            throw new ArgumentException($"The GHCR token path must be '{GhcrTokenPathPrefix}' followed by letters and digits only.", nameof(ghcrTokenPath));
+        }
+    }
 
     /// <summary>
     /// The package's working directory inside the image -- must match
@@ -87,12 +114,13 @@ public static class CloudInitRenderer
     /// non-zero (and therefore fails the SSH command) on any step's failure, so the pipeline sees
     /// a provisioning failure instead of silently leaving a half-started host.
     /// </summary>
-    public static string RenderBootstrapScript(string ghcrRegistry, string ghcrUsername)
+    public static string RenderBootstrapScript(string ghcrRegistry, string ghcrUsername, string ghcrTokenPath)
     {
+        ValidateGhcrTokenPath(ghcrTokenPath);
         var text = new StringBuilder();
         text.Append("#!/bin/sh\n");
         text.Append("set -e\n");
-        text.Append("trap 'rm -f ").Append(GhcrTokenPath).Append("' EXIT\n");
+        text.Append("trap 'rm -f ").Append(ghcrTokenPath).Append("' EXIT\n");
         text.Append("if ! command -v docker >/dev/null 2>&1; then\n");
         text.Append("  curl -fsSL https://get.docker.com | sh\n");
         text.Append("fi\n");
@@ -100,9 +128,9 @@ public static class CloudInitRenderer
         text.Append("  echo 'docker compose plugin not found after install' >&2\n");
         text.Append("  exit 1\n");
         text.Append("fi\n");
-        text.Append("cat ").Append(GhcrTokenPath).Append(" | docker login ").Append(ShellQuote(ghcrRegistry))
+        text.Append("cat ").Append(ghcrTokenPath).Append(" | docker login ").Append(ShellQuote(ghcrRegistry))
             .Append(" --username ").Append(ShellQuote(ghcrUsername)).Append(" --password-stdin\n");
-        text.Append("rm -f ").Append(GhcrTokenPath).Append('\n');
+        text.Append("rm -f ").Append(ghcrTokenPath).Append('\n');
         text.Append("docker compose -f ").Append(ComposeFileName).Append(" pull\n");
         text.Append("docker compose -f ").Append(ComposeFileName).Append(" up -d\n");
         return text.ToString();
@@ -125,7 +153,8 @@ public static class CloudInitRenderer
         string ghcrRegistry, string ghcrUsername, string ghcrToken, string sshPublicKey)
     {
         string compose = RenderCompose(manifest, imageReference, rendezvousImage, environment);
-        string bootstrap = RenderBootstrapScript(ghcrRegistry, ghcrUsername);
+        string ghcrTokenPath = NewGhcrTokenPath();
+        string bootstrap = RenderBootstrapScript(ghcrRegistry, ghcrUsername, ghcrTokenPath);
 
         var text = new StringBuilder();
         text.Append("#cloud-config\n"); // the only header cloud-init reads as YAML; "#cloud-init" is ignored as unknown user-data
@@ -133,7 +162,7 @@ public static class CloudInitRenderer
         text.Append("  - ").Append(sshPublicKey.Trim()).Append('\n');
         text.Append("write_files:\n");
         AppendFile(text, "/root/" + ComposeFileName, "'0644'", compose);
-        AppendFile(text, GhcrTokenPath, "'0600'", ghcrToken);
+        AppendFile(text, ghcrTokenPath, "'0600'", ghcrToken);
         AppendFile(text, "/root/mp-host-bootstrap.sh", "'0755'", bootstrap);
         text.Append("runcmd:\n");
         text.Append("  - [ sh, -c, \"cd /root && sh mp-host-bootstrap.sh\" ]\n");
@@ -159,16 +188,18 @@ public static class CloudInitRenderer
     /// <see cref="RenderCompose"/>'s caller uploads over SSH for GenericVps, so the shared
     /// post-boot SSH operations -- status/logs/update -- run the identical commands against
     /// either kind of host) and runs the bootstrap script once, on first boot only.
+    /// <paramref name="ghcrTokenPath"/> must be the one <paramref name="bootstrapScript"/> was rendered with.
     /// </summary>
-    public static string RenderCloudConfig(string sshUser, string compose, string bootstrapScript, string ghcrToken)
+    public static string RenderCloudConfig(string sshUser, string compose, string bootstrapScript, string ghcrToken, string ghcrTokenPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sshUser);
+        ValidateGhcrTokenPath(ghcrTokenPath);
         string home = $"/home/{sshUser}";
         var text = new StringBuilder();
         text.Append("#cloud-config\n");
         text.Append("write_files:\n");
         AppendCloudConfigFile(text, $"{home}/{ComposeFileName}", compose, sshUser, "0644");
-        AppendCloudConfigFile(text, GhcrTokenPath, ghcrToken, "root", "0600");
+        AppendCloudConfigFile(text, ghcrTokenPath, ghcrToken, "root", "0600");
         AppendCloudConfigFile(text, $"{home}/mp-host-bootstrap.sh", bootstrapScript, sshUser, "0700");
         text.Append("runcmd:\n");
         text.Append("  - [ sh, -c, \"cd ").Append(home).Append(" && ./mp-host-bootstrap.sh\" ]\n");
@@ -180,17 +211,23 @@ public static class CloudInitRenderer
     /// metadata key, which the guest agent runs as a literal script rather than parsing as
     /// cloud-init YAML. Writes the same three files to the same paths and runs the bootstrap script
     /// every boot; the bootstrap script itself is idempotent (re-login, re-pull, re-up), so a reboot
-    /// just re-applies the already-running stack instead of double-provisioning it.
+    /// just re-applies the already-running stack instead of double-provisioning it. The token file
+    /// is created 0600 under <c>umask 077</c> with noclobber, so it is never readable by anyone else.
+    /// <paramref name="ghcrTokenPath"/> must be the one <paramref name="bootstrapScript"/> was rendered with.
     /// </summary>
-    public static string RenderStartupScript(string sshUser, string compose, string bootstrapScript, string ghcrToken)
+    public static string RenderStartupScript(string sshUser, string compose, string bootstrapScript, string ghcrToken, string ghcrTokenPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sshUser);
+        ValidateGhcrTokenPath(ghcrTokenPath);
         string home = $"/home/{sshUser}";
         var text = new StringBuilder();
         text.Append("#!/bin/sh\n");
         text.Append("set -e\n");
         AppendHeredoc(text, $"{home}/{ComposeFileName}", compose);
-        AppendHeredoc(text, GhcrTokenPath, ghcrToken);
+        text.Append("rm -f ").Append(ghcrTokenPath).Append('\n');
+        text.Append("( umask 077; set -C; ");
+        AppendHeredoc(text, ghcrTokenPath, ghcrToken);
+        text.Append(")\n");
         AppendHeredoc(text, $"{home}/mp-host-bootstrap.sh", bootstrapScript);
         text.Append("chown ").Append(sshUser).Append(':').Append(sshUser).Append(' ').Append(home).Append('/').Append(ComposeFileName).Append('\n');
         text.Append("chmod 0700 ").Append(home).Append("/mp-host-bootstrap.sh\n");

@@ -25,7 +25,6 @@ public sealed class GenericVpsProvisioner : IProvisioner
 
     private const string DefaultRendezvousImage = "ghcr.io/mindattic/rendezvous:latest";
     private const string RemoteComposePath = "docker-compose.yml";
-    private const string RemoteTokenPath = "/tmp/mp-host-ghcr-token";
     private const string RemoteBootstrapPath = "/tmp/mp-host-bootstrap.sh";
 
     private readonly ISshCommandRunner _ssh;
@@ -51,10 +50,35 @@ public sealed class GenericVpsProvisioner : IProvisioner
         log.Info($"Provisioning {request.ServerName} on {target.User}@{target.Host}:{target.Port} (GenericVps).");
         string compose = CloudInitRenderer.RenderCompose(request.Manifest, request.ImageReference, rendezvousImage, request.EnvironmentVariables);
         await _ssh.UploadTextAsync(target, RemoteComposePath, compose, ct);
-        await _ssh.UploadTextAsync(target, RemoteTokenPath, request.GhcrToken, ct);
 
-        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername);
-        await _ssh.UploadTextAsync(target, RemoteBootstrapPath, bootstrap, ct);
+        // Create the token file empty and 0600 first (umask 077, noclobber so an existing file or
+        // symlink at the path fails it); the upload's `cat >` then truncates it and keeps that mode.
+        string tokenPath = CloudInitRenderer.NewGhcrTokenPath();
+        SshCommandResult created = await _ssh.RunAsync(target, $"(umask 077 && set -C && : > {tokenPath})", ct);
+        if (!created.Succeeded)
+        {
+            throw new InvalidOperationException($"Creating the GHCR token file on {target.Host} failed (exit {created.ExitCode}): {created.StandardError}");
+        }
+
+        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername, tokenPath);
+        try
+        {
+            await _ssh.UploadTextAsync(target, tokenPath, request.GhcrToken, ct);
+            await _ssh.UploadTextAsync(target, RemoteBootstrapPath, bootstrap, ct);
+        }
+        catch
+        {
+            try
+            {
+                await _ssh.RunAsync(target, $"rm -f {tokenPath}", CancellationToken.None);
+            }
+            catch (Exception cleanup)
+            {
+                log.Warn($"Could not remove the GHCR token file {tokenPath} on {target.Host}: {cleanup.Message}");
+            }
+
+            throw;
+        }
 
         SshCommandResult result = await _ssh.RunAsync(target, $"chmod +x {RemoteBootstrapPath} && sh {RemoteBootstrapPath}", ct);
         if (!result.Succeeded)

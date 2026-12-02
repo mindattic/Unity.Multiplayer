@@ -81,8 +81,9 @@ public sealed class OciProvisioner : IProvisioner
         string rendezvousImage = options.GetValueOrDefault("rendezvousImage", DefaultRendezvousImage);
 
         string compose = CloudInitRenderer.RenderCompose(request.Manifest, request.ImageReference, rendezvousImage, request.EnvironmentVariables);
-        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername);
-        string cloudConfig = CloudInitRenderer.RenderCloudConfig(sshUser, compose, bootstrap, request.GhcrToken);
+        string ghcrTokenPath = CloudInitRenderer.NewGhcrTokenPath();
+        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername, ghcrTokenPath);
+        string cloudConfig = CloudInitRenderer.RenderCloudConfig(sshUser, compose, bootstrap, request.GhcrToken, ghcrTokenPath);
         string userDataBase64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(cloudConfig));
         string sshPublicKey = File.ReadAllText(sshPublicKeyPath).Trim();
 

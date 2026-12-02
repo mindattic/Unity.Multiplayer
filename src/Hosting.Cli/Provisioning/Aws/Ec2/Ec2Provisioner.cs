@@ -66,8 +66,9 @@ public sealed class Ec2Provisioner : IProvisioner
         string groupId = await _api.CreateSecurityGroupAsync($"mp-host-{request.ServerName}", options.GetValueOrDefault("vpcId"), ct);
 
         string compose = CloudInitRenderer.RenderCompose(request.Manifest, request.ImageReference, rendezvousImage, request.EnvironmentVariables);
-        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername);
-        string cloudConfig = CloudInitRenderer.RenderCloudConfig(sshUser, compose, bootstrap, request.GhcrToken);
+        string ghcrTokenPath = CloudInitRenderer.NewGhcrTokenPath();
+        string bootstrap = CloudInitRenderer.RenderBootstrapScript(request.GhcrRegistry, request.GhcrUsername, ghcrTokenPath);
+        string cloudConfig = CloudInitRenderer.RenderCloudConfig(sshUser, compose, bootstrap, request.GhcrToken, ghcrTokenPath);
         string userData = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(cloudConfig));
 
         log.Info($"Launching a {instanceType} EC2 instance for {request.ServerName} from {amiId}.");

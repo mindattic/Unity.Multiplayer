@@ -152,3 +152,6 @@ _Nothing recorded yet._
 | UM-T129 | 2026-12-03 | chore | closed | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | d0a42b7 |
 | UM-T130 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
 | UM-T131 | 2026-12-03 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
+| UM-T132 | 2026-12-03 | fix | open | Use the Release folder: one flat Release deploy, no C:\Apps or Debug/Release paths (MAT-T550) | — |
+| UM-T133 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| UM-T134 | 2026-12-03 | fix | wont-do | Use the Release folder: one flat Release deploy, no C:\Apps or Debug/Release paths (MAT-T550) | duplicate of UM-T132 |

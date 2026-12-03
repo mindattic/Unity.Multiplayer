@@ -54,8 +54,8 @@ it opens the scene first, so `server.json` carries that scene's whole NetBootstr
 mode, `game` uses Docker Desktop's Linux engine for that run.
 
 An optional **`mp-host.json`** at the project root sets defaults for any option (a flag always wins), e.g.
-`{ "name": "cursory", "image": "mindattic/unity-cursory" }`. The repo's own `run.ps1`, if it keeps one for the
-`/deploy` router, is then just `mp-host game deploy --project $PSScriptRoot @args`.
+`{ "name": "cursory", "image": "mindattic/unity-cursory" }`. The repo's own server deploy script, if it keeps
+one, is then just `mp-host game deploy --project <project root> @args`.
 
 `mp-host game smoke` builds the same project as one Linux player and runs it as a dedicated server, the rendezvous
 service and N bots under Docker Compose, until every bot's driver passes: see [Bots and end-to-end smoke tests](bots.md).

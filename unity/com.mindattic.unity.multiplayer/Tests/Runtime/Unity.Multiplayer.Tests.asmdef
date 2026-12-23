@@ -23,6 +23,12 @@
         "UNITY_INCLUDE_TESTS",
         "MINDATTIC_NGO_TESTABLE"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.netcode.gameobjects",
+            "expression": "3.0.0",
+            "define": "MINDATTIC_NGO3"
+        }
+    ],
     "noEngineReferences": false
 }

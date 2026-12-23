@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using Unity.Multiplayer.Core;
 using NUnit.Framework;
 using Unity.Netcode;
+#if MINDATTIC_NGO3
+using Unity.Netcode.GameObjects.Timing;
+#endif
 
 namespace Unity.Multiplayer.Tests
 {

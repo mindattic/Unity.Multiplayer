@@ -5,6 +5,9 @@ using System.Threading.Tasks;
 using Unity.Multiplayer.Core;
 using Unity.Collections;
 using Unity.Netcode;
+#if MINDATTIC_NGO3
+using Unity.Netcode.GameObjects.Timing;
+#endif
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
 

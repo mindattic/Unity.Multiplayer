@@ -155,3 +155,5 @@ _Nothing recorded yet._
 | UM-T132 | 2026-12-03 | fix | closed | Use the Release folder: one flat Release deploy, no C:\Apps or Debug/Release paths (MAT-T550) | e21b2df |
 | UM-T133 | 2026-12-03 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
 | UM-T134 | 2026-12-03 | fix | wont-do | Use the Release folder: one flat Release deploy, no C:\Apps or Debug/Release paths (MAT-T550) | duplicate of UM-T132 |
+| UM-T135 | 2026-12-23 | fix | open | The multiplayer package compiles against Netcode for GameObjects 3.x (Unity 7) as well as 2.x | — |
+| UM-T136 | 2026-12-23 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
